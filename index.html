@@ -5328,8 +5328,8 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
       </div>
       <div class="pb-card">
         <h3>Unit lelang &middot; harga HO dari DATABASE STOCK kolom AM</h3>
-        <label>No. kontrak / No. polisi (satu per baris, boleh tempel banyak sekaligus)</label>
-        <textarea id="pbDaftar" placeholder="BL4609KBJ&#10;20102250500986&#10;BL6164NAT"></textarea>
+        <label>No. kontrak / No. polisi (satu per baris, boleh tempel banyak sekaligus). Nominal di belakang nopol otomatis masuk ke Penawaran Bidder</label>
+        <textarea id="pbDaftar" placeholder="BM2650MBC 14jt&#10;BL4609KBJ 14.000.000&#10;20102250500986 12,5jt&#10;BL6164NAT"></textarea>
         <div class="pb-row"><button class="pb-btn" id="pbBtnAmbil" type="button">Ambil unit</button><span class="pb-st" id="pbStatusAmbil"></span></div>
         <div class="pb-wrap" style="margin-top:12px;"><table>
           <thead><tr><th>NO</th><th>NO. POL</th><th>NAMA</th><th>TYPE</th><th>TAHUN</th><th>TGL TARIK</th><th>OD</th><th>NOMOR MESIN</th><th>NOMOR RANGKA</th><th>NO KONTRAK</th><th>STNK</th><th>HARGA HO</th><th>PENAWARAN BIDDER</th><th>HARGA DISETUJUI</th><th></th></tr></thead>
@@ -5396,20 +5396,39 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
     var a = 0, b = 0, c = 0; units.forEach(function (u) { a += u.harga || 0; b += u.tawar || 0; c += u.setuju || 0; });
     $('pbFoot').innerHTML = '<tr><td colspan="11" style="text-align:right">JUMLAH</td><td class="r">' + rp(a) + '</td><td class="r">' + rp(b) + '</td><td class="r">' + rp(c) + '</td><td></td></tr>';
   }
+  /* "BM2650MBC 14jt" / "BM2650MBC 14.000.000" / "BM2650MBC=14,5jt" -> { id, tawar } ; baris tanpa nominal -> tawar 0 */
+  function nk(v) { return String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function parseBaris(line) {
+    var t = String(line || '').trim(); if (!t) return null;
+    var m = t.match(/^(.*?)[\s=:;,\-]+(?:rp\.?\s*)?(\d[\d.,]*)\s*(jt|juta|rb|ribu|k)?\s*$/i);
+    if (m && m[1].trim()) {
+      var suf = (m[3] || '').toLowerCase(), raw = m[2].replace(/[.,]+$/, ''), n = 0;
+      if (suf === 'jt' || suf === 'juta') n = parseFloat(raw.replace(',', '.')) * 1e6;
+      else if (suf === 'rb' || suf === 'ribu' || suf === 'k') n = parseFloat(raw.replace(',', '.')) * 1e3;
+      else n = Number(raw.replace(/[.,]/g, ''));
+      n = Math.round(n);
+      if (n >= 100000 || (suf && n > 0)) return { id: m[1].trim(), tawar: n };
+    }
+    return { id: t, tawar: 0 };
+  }
   function ambil() {
     if (!bolehHO()) { st('pbStatusAmbil', 'Menu ini hanya untuk akun HO.', 'err'); return; }
-    var teks = $('pbDaftar').value; if (!teks.trim()) { st('pbStatusAmbil', 'Isi dulu no. kontrak / no. polisi.', 'err'); return; }
+    var teks0 = $('pbDaftar').value; if (!teks0.trim()) { st('pbStatusAmbil', 'Isi dulu no. kontrak / no. polisi.', 'err'); return; }
+    var baris = teks0.split(/\r?\n/).map(parseBaris).filter(Boolean), teks = baris.map(function (b) { return b.id; }).join('\n'), tawarMap = {};
+    baris.forEach(function (b) { if (b.tawar) tawarMap[nk(b.id)] = b.tawar; });
+    var tawarUntuk = function (x) { return tawarMap[nk(x.nopol)] || tawarMap[nk(x.noKontrak)] || 0; };
     var btn = $('pbBtnAmbil'); btn.disabled = true; st('pbStatusAmbil', 'Mengambil dari DATABASE STOCK...');
     google.script.run.withSuccessHandler(function (r) {
       btn.disabled = false;
       if (!r || r.error) { st('pbStatusAmbil', (r && r.error) || 'Gagal mengambil data.', 'err'); return; }
-      var tambah = 0;
+      var tambah = 0, isi = 0;
       (r.unit || []).forEach(function (x) {
-        if (units.some(function (u) { return u.noKontrak && u.noKontrak === x.noKontrak; })) return;
-        units.push({ nopol: x.nopol, nama: x.nama, type: x.type, tahun: x.tahun, tglTarik: x.tglTarik, noMesin: x.noMesin, noRangka: x.noRangka, noKontrak: x.noKontrak, stnk: x.stnk, harga: Number(x.hargaHO) || angka(x.hargaHOteks), tawar: 0, setuju: 0 }); tambah++;
+        var tw = tawarUntuk(x), ada = units.filter(function (u) { return u.noKontrak && u.noKontrak === x.noKontrak; })[0];
+        if (ada) { if (tw) { ada.tawar = tw; isi++; } return; }
+        units.push({ nopol: x.nopol, nama: x.nama, type: x.type, tahun: x.tahun, tglTarik: x.tglTarik, noMesin: x.noMesin, noRangka: x.noRangka, noKontrak: x.noKontrak, stnk: x.stnk, harga: Number(x.hargaHO) || angka(x.hargaHOteks), tawar: tw, setuju: 0 }); tambah++; if (tw) isi++;
       });
       var kosong = (r.unit || []).filter(function (x) { return !(Number(x.hargaHO) || angka(x.hargaHOteks)); }).length;
-      var msg = tambah + ' unit ditambahkan' + (r.hilang && r.hilang.length ? '; tidak ditemukan: ' + r.hilang.join(', ') : '') + (kosong ? '; ' + kosong + ' unit harga HO (kolom AM) kosong' : '') + '.';
+      var msg = tambah + ' unit ditambahkan' + (isi ? '; ' + isi + ' penawaran bidder terisi' : '') + (r.hilang && r.hilang.length ? '; tidak ditemukan: ' + r.hilang.join(', ') : '') + (kosong ? '; ' + kosong + ' unit harga HO (kolom AM) kosong' : '') + '.';
       st('pbStatusAmbil', msg, r.hilang && r.hilang.length || kosong ? 'err' : 'ok');
       render(); simpan();
     }).withFailureHandler(function (e) { btn.disabled = false; st('pbStatusAmbil', (e && e.message) || String(e), 'err'); }).bidderCariBanyak(teks);
