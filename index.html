@@ -4308,9 +4308,6 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
         </div>
         <div class="dtr-info">
           <span class="dtr-pil load" id="dtrKonek"><i></i><span>Menunggu</span></span>
-          <span class="dtr-pil" id="dtrJumlah">0 data</span>
-          <span class="dtr-pil" id="dtrWaktu">Belum dimuat</span>
-          <button type="button" class="dtr-muat" onclick="DTREPORT.muat(true)">MUAT ULANG DATA</button>
         </div>
       </div>
       <div id="dtrStatus" class="status"></div>
@@ -27846,7 +27843,6 @@ var DTREPORT = (function () {
     if (!S.defs) { isiFilter(); }
     if (!S.filter || S.filter.q == null) ambilFilter();
     var rows = saring(); S.baris = rows;
-    el('dtrJumlah').textContent = nf(S.data.length) + ' data dibaca';
     el('dtrHint').textContent = 'Periode: ' + periodeLabel(rows) + ' · ' + nf(rows.length) + ' dari ' + nf(S.data.length) + ' data';
     kpi(rows); grafik(rows); ranking(rows); tabel(); terapHide();
   }
@@ -28090,8 +28086,8 @@ var DTREPORT = (function () {
        H('R2', sUng, { colSpan: 2 }), H('R4', sUng, { colSpan: 2 }), H('TOTAL R2+R4', sUng, { colSpan: 2 })],
       [].concat(unOs(sHij), unOs(sBir), unOs(sUng))
     ];
-    var cs = { 0: { halign: 'left', fontStyle: 'bold' } }, c;
-    for (c = 1; c <= 18; c++) { cs[c] = { halign: ((c - 1) % 6) % 2 === 0 ? 'center' : 'right' }; }
+    var cs = { 0: { halign: 'center', fontStyle: 'bold' } }, c;
+    for (c = 1; c <= 18; c++) { cs[c] = { halign: 'center' }; }
     var fs = Math.max(5.2, Math.min(6.8, 190 / ((body.length + 4.4) * 0.646))), pd = fs * 0.12;
     doc.autoTable({
       startY: 8, head: head, body: body, theme: 'grid', margin: { left: L, right: L, top: 8, bottom: 12 },
