@@ -4253,7 +4253,7 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
         #tabInvDatun .dtr-pil i { width:8px; height:8px; border-radius:50%; background:#94a3b8; display:inline-block; }
         #tabInvDatun .dtr-pil.ok i { background:#4ade80; } #tabInvDatun .dtr-pil.err i { background:#f87171; } #tabInvDatun .dtr-pil.load i { background:#fbbf24; }
         #tabInvDatun .dtr-muat { background:#F0B429; color:#0f2540; border:0; border-radius:8px; padding:8px 14px; font-size:12px; font-weight:800; letter-spacing:.3px; cursor:pointer; }
-        #tabInvDatun .dk-grid { grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); }
+        #tabInvDatun .dk-grid { grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); margin-bottom:16px; }
         #tabInvDatun .dk-kpi .dk-value { font-size:21px; margin-top:8px; overflow-wrap:anywhere; }
         #tabInvDatun .dk-kpi .dk-sub { overflow-wrap:anywhere; }
         #tabInvDatun .dtr-sek { background:#e8edf4; color:#0f2540; }
@@ -4281,6 +4281,14 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
         #tabInvDatun table.dtr-rk td.no { width:26px; font-weight:800; color:var(--dtr-mut); }
         #tabInvDatun .dtr-bar { display:block; height:6px; border-radius:6px; background:var(--dtr-bar); opacity:.75; margin-top:5px; }
         #tabInvDatun .dtr-kosong { text-align:center; color:var(--dtr-mut); padding:28px 10px; font-size:13px; }
+        #tabInvDatun .dtr-sec { cursor:pointer; user-select:none; }
+        #tabInvDatun .dtr-sec::after { content:"▾"; margin-left:8px; opacity:.6; }
+        #tabInvDatun .dtr-sec.dtr-tutup::after { content:"▸ (disembunyikan)"; font-weight:600; letter-spacing:0; text-transform:none; font-size:11px; }
+        #tabInvDatun .dtr-hd { cursor:pointer; user-select:none; }
+        #tabInvDatun .dtr-hd::after { content:"▾"; float:right; opacity:.55; font-size:12px; }
+        #tabInvDatun .card.dtr-tutup > h2 { margin-bottom:0; padding-bottom:0; border-bottom:0; }
+        #tabInvDatun .card.dtr-tutup > h2::after { content:"▸"; }
+        #tabInvDatun .card.dtr-tutup > :not(h2) { display:none; }
         @media (max-width:700px) {
           #tabInvDatun .controls { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
           #tabInvDatun .controls .field label { font-size:10.5px; }
@@ -4307,6 +4315,7 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
       </div>
       <div id="dtrStatus" class="status"></div>
 
+      <div class="dtr-sec" data-k="kpi" title="Klik untuk sembunyikan / tampilkan" style="margin-top:4px">Ringkasan KPI</div>
       <div class="dk-grid" id="dtrKpi"></div>
 
       <div class="card">
@@ -4325,21 +4334,21 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
         </div>
       </div>
 
-      <div class="dtr-sec">Grafik Analisis</div>
+      <div class="dtr-sec" data-k="grafik" title="Klik untuk sembunyikan / tampilkan">Grafik Analisis</div>
       <div class="dtr-grid">
-        <div class="card"><h2>Pencairan per Bulan</h2><div class="chart-box"><canvas id="dtrCA"></canvas></div></div>
-        <div class="card"><h2>Tren Pengajuan Harian</h2><div class="chart-box"><canvas id="dtrCE"></canvas></div></div>
-        <div class="card"><h2>Jumlah Pengajuan per Cabang</h2><div class="chart-box tinggi"><canvas id="dtrCB"></canvas></div></div>
-        <div class="card"><h2>Nominal Pencairan per Cabang</h2><div class="chart-box tinggi"><canvas id="dtrCC"></canvas></div></div>
-        <div class="card" id="dtrKartuD"><h2>Kontribusi per Wilayah</h2><div class="chart-box"><canvas id="dtrCD"></canvas></div></div>
-        <div class="card"><h2>Perbandingan R2 vs R4</h2><div class="chart-box"><canvas id="dtrCF"></canvas></div></div>
-        <div class="card"><h2>Sebaran Tenor</h2><div class="chart-box"><canvas id="dtrCG"></canvas></div></div>
+        <div class="card"><h2>OS per Bulan</h2><div class="chart-box"><canvas id="dtrCA"></canvas></div></div>
+        <div class="card"><h2>Total Unit: Tgl 1–15 vs Tgl 16–Akhir Bulan</h2><div class="chart-box"><canvas id="dtrCE"></canvas></div></div>
+        <div class="card"><h2>Total Unit per Cabang</h2><div class="chart-box tinggi"><canvas id="dtrCB"></canvas></div></div>
+        <div class="card"><h2>OS per Cabang</h2><div class="chart-box tinggi"><canvas id="dtrCC"></canvas></div></div>
+        <div class="card" id="dtrKartuD"><h2>Kontribusi per Wilayah (OS)</h2><div class="chart-box"><canvas id="dtrCD"></canvas></div></div>
+        <div class="card"><h2>Perbandingan R2 vs R4 (OS)</h2><div class="chart-box"><canvas id="dtrCF"></canvas></div></div>
+        <div class="card"><h2>Sebaran Tenor (Unit)</h2><div class="chart-box"><canvas id="dtrCG"></canvas></div></div>
       </div>
 
-      <div class="dtr-sec">Ranking Performa</div>
+      <div class="dtr-sec" data-k="ranking" title="Klik untuk sembunyikan / tampilkan">Ranking Performa</div>
       <div class="dtr-grid dtr-rank" id="dtrRank"></div>
 
-      <div class="dtr-sec">Detail Transaksi</div>
+      <div class="dtr-sec" data-k="detail" title="Klik untuk sembunyikan / tampilkan">Detail Transaksi</div>
       <div class="card">
         <div class="table-container"><table class="dtr-tabel"><thead id="dtrTh"></thead><tbody id="dtrTb"></tbody></table></div>
         <div class="dtr-tot">
@@ -27646,7 +27655,8 @@ var DTREPORT = (function () {
   'use strict';
   var SHEET = 'DANA TUNAI', GID = 644930309, RANGE_KOLOM = 'Z', BARIS_MAKS = 8000;
   var S = { data: null, kolom: [], ix: {}, filter: {}, baris: [], urut: { k: null, arah: 1 }, hal: 1, ukuran: 25, memuat: false, waktu: null };
-  var chart = {};
+  var chart = {}, HIDE = {};
+  try { HIDE = JSON.parse(localStorage.getItem('dtrHide') || '{}') || {}; } catch (e) { HIDE = {}; }
   var BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   var BLN_PDK = { jan: 0, feb: 1, mar: 2, apr: 3, mei: 4, may: 4, jun: 5, jul: 6, agu: 7, agt: 7, aug: 7, sep: 8, okt: 9, oct: 9, nov: 10, des: 11, dec: 11 };
   var WARNA = ['#2563eb', '#f0b429', '#16a34a', '#e2432c', '#8b5cf6', '#06b6d4', '#f97316', '#ec4899', '#14b8a6', '#64748b', '#84cc16', '#a855f7'];
@@ -27838,19 +27848,28 @@ var DTREPORT = (function () {
     var rows = saring(); S.baris = rows;
     el('dtrJumlah').textContent = nf(S.data.length) + ' data dibaca';
     el('dtrHint').textContent = 'Periode: ' + periodeLabel(rows) + ' · ' + nf(rows.length) + ' dari ' + nf(S.data.length) + ' data';
-    kpi(rows); grafik(rows); ranking(rows); tabel();
+    kpi(rows); grafik(rows); ranking(rows); tabel(); terapHide();
   }
+  /* ---------- sembunyikan / tampilkan kartu & bagian (klik judul) ---------- */
+  function terapHide() {
+    var root = el('tabInvDatun'); if (!root) return;
+    [].forEach.call(root.querySelectorAll('.card'), function (c) { var h = c.querySelector(':scope > h2'); if (!h) return; h.classList.add('dtr-hd'); c.classList.toggle('dtr-tutup', !!HIDE['c:' + h.textContent.trim()]); });
+    [].forEach.call(root.querySelectorAll('.dtr-sec'), function (s) { var t = !!HIDE['s:' + s.getAttribute('data-k')], b = s.nextElementSibling; s.classList.toggle('dtr-tutup', t); if (b) b.style.display = t ? 'none' : ''; });
+  }
+  function klikHide(e) {
+    var h = e.target.closest ? e.target.closest('.dtr-hd, .dtr-sec') : null; if (!h) return;
+    var k = h.classList.contains('dtr-sec') ? 's:' + h.getAttribute('data-k') : 'c:' + h.textContent.trim();
+    HIDE[k] = !HIDE[k]; if (!HIDE[k]) delete HIDE[k];
+    try { localStorage.setItem('dtrHide', JSON.stringify(HIDE)); } catch (x) { }
+    terapHide(); if (!HIDE[k] && S.data) setTimeout(function () { Object.keys(chart).forEach(function (i) { chart[i].resize(); }); }, 30);
+  }
+
   function kpi(rows) {
-    var n = rows.length, nom = 0, os = 0; rows.forEach(function (r) { nom += r.nom; os += r.os; });
-    var cab = urutDesc(agg(rows, function (r) { return r.cab; }), 'n')[0];
-    var pakaiDealer = S.ix.dealer >= 0, ok = urutDesc(agg(rows, function (r) { return pakaiDealer ? r.dealer : r.cmo; }), 'n')[0];
+    var n = rows.length, os = 0; rows.forEach(function (r) { os += r.os; });
     var k = [
-      ['TOTAL PENGAJUAN', nf(n), 'transaksi pada filter aktif', '#2563eb'],
-      ['TOTAL OS', rp(os), 'outstanding (kolom OS) · ' + rpk(os), '#8b5cf6'],
-      ['TOTAL PENCAIRAN', rp(nom), 'jumlah kolom NOMINAL · ' + rpk(nom), '#16a34a'],
-      ['RATA-RATA PINJAMAN', rp(n ? nom / n : 0), 'nominal ÷ jumlah pengajuan', '#f0b429'],
-      ['CABANG TERAKTIF', cab ? esc(cab.k) : '-', cab ? nf(cab.n) + ' pengajuan · ' + rpk(cab.nom) : 'tidak ada data', '#e2432c'],
-      [pakaiDealer ? 'DEALER TERBANYAK' : 'CMO TERBANYAK', ok ? esc(ok.k) : '-', ok ? nf(ok.n) + ' pengajuan · ' + rpk(ok.nom) : 'tidak ada data', '#06b6d4']
+      ['TOTAL UNIT', nf(n), 'jumlah unit pada filter aktif', '#2563eb'],
+      ['TOTAL OS', rp(os), 'outstanding (kolom OS) \u00b7 ' + rpk(os), '#8b5cf6'],
+      ['RATA-RATA OS PER UNIT', rp(n ? os / n : 0), 'total OS \u00f7 total unit', '#16a34a']
     ];
     el('dtrKpi').innerHTML = k.map(function (x) { return '<div class="dk-kpi" style="--dk-accent:' + x[3] + '"><div class="dk-label">' + x[0] + '</div><div class="dk-value">' + x[1] + '</div><div class="dk-sub">' + x[2] + '</div></div>'; }).join('');
   }
@@ -27871,39 +27890,44 @@ var DTREPORT = (function () {
     var ada = rows.length > 0;
     ['dtrCA', 'dtrCB', 'dtrCC', 'dtrCD', 'dtrCE', 'dtrCF', 'dtrCG'].forEach(function (i) { kosong(i, ada); });
     var sumbuRp = { beginAtZero: true, ticks: { callback: function (v) { return rpk(v); } } };
-    // A. pencairan per bulan
+    var sumbuN = { beginAtZero: true, ticks: { precision: 0 } };
+    // A. OS per bulan (+ garis total unit)
     var bln = agg(rows, function (r) { return r.ym; }).sort(function (a, b) { return a.k < b.k ? -1 : 1; });
     buat('dtrCA', { data: { labels: bln.map(function (x) { return ymPendek(x.k); }), datasets: [
-      { type: 'bar', label: 'Nominal pencairan', data: bln.map(function (x) { return x.nom; }), backgroundColor: '#2563eb', borderRadius: 6, yAxisID: 'y' },
-      { type: 'line', label: 'Jumlah pengajuan', data: bln.map(function (x) { return x.n; }), borderColor: '#f0b429', backgroundColor: '#f0b429', tension: .3, yAxisID: 'y1' }] },
-      options: { interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: function (c) { return c.dataset.yAxisID === 'y1' ? ' Jumlah pengajuan: ' + nf(c.parsed.y) : ' Nominal pencairan: ' + rp(c.parsed.y); } } } },
+      { type: 'bar', label: 'OS', data: bln.map(function (x) { return x.os; }), backgroundColor: '#2563eb', borderRadius: 6, yAxisID: 'y' },
+      { type: 'line', label: 'Total unit', data: bln.map(function (x) { return x.n; }), borderColor: '#f0b429', backgroundColor: '#f0b429', tension: .3, yAxisID: 'y1' }] },
+      options: { interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: function (c) { return c.dataset.yAxisID === 'y1' ? ' Total unit: ' + nf(c.parsed.y) : ' OS: ' + rp(c.parsed.y); } } } },
         scales: { y: sumbuRp, y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { precision: 0 } }, x: { grid: { display: false } } } } });
-    // E. tren harian
-    var hr = agg(rows.filter(function (r) { return r.d; }), function (r) { return tglIso(r.d); }).sort(function (a, b) { return a.k < b.k ? -1 : 1; });
-    buat('dtrCE', { type: 'line', data: { labels: hr.map(function (x) { return tglId(new Date(x.k + 'T00:00:00')); }), datasets: [{ label: 'Jumlah pengajuan', data: hr.map(function (x) { return x.n; }), borderColor: '#16a34a', backgroundColor: 'rgba(22,163,74,.15)', fill: true, tension: .25, pointRadius: hr.length > 60 ? 0 : 3 }] },
-      options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: false }, tooltip: { callbacks: { afterLabel: function (c) { return ' Nominal: ' + rp(hr[c.dataIndex].nom); } } } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } } } } });
-    // B & C. per cabang (horizontal)
+    // E. total unit tgl 1-15 vs tgl 16-akhir bulan, per bulan
+    var pr = {}; rows.forEach(function (r) { if (!r.d) return; var o = pr[r.ym] || (pr[r.ym] = { a: 0, b: 0 }); if (r.d.getDate() <= 15) o.a++; else o.b++; });
+    var kb = Object.keys(pr).sort();
+    buat('dtrCE', { type: 'bar', data: { labels: kb.map(ymPendek), datasets: [
+      { label: 'Tgl 1–15', data: kb.map(function (k) { return pr[k].a; }), backgroundColor: '#16a34a', borderRadius: 6 },
+      { label: 'Tgl 16–akhir bulan', data: kb.map(function (k) { return pr[k].b; }), backgroundColor: '#f0b429', borderRadius: 6 }] },
+      options: { interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': ' + nf(c.parsed.y) + ' unit'; }, footer: function (i) { var t = 0; i.forEach(function (x) { t += x.parsed.y; }); return 'Total bulan: ' + nf(t) + ' unit'; } } } },
+        scales: { y: sumbuN, x: { grid: { display: false } } } } });
+    // B & C. per cabang (horizontal): total unit dan OS
     var cab = agg(rows, function (r) { return r.cab; });
-    var cn = urutDesc(cab, 'n').slice(0, 15), cm = urutDesc(cab, 'nom').slice(0, 15);
-    buat('dtrCB', { type: 'bar', data: { labels: cn.map(function (x) { return x.k; }), datasets: [{ label: 'Pengajuan', data: cn.map(function (x) { return x.n; }), backgroundColor: '#2563eb', borderRadius: 5 }] },
-      options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return ' ' + nf(c.parsed.x) + ' pengajuan'; }, afterLabel: function (c) { return ' Nominal: ' + rp(cn[c.dataIndex].nom); } } } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { grid: { display: false } } } } });
-    buat('dtrCC', { type: 'bar', data: { labels: cm.map(function (x) { return x.k; }), datasets: [{ label: 'Nominal', data: cm.map(function (x) { return x.nom; }), backgroundColor: '#16a34a', borderRadius: 5 }] },
-      options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return ' ' + rp(c.parsed.x); }, afterLabel: function (c) { return ' ' + nf(cm[c.dataIndex].n) + ' pengajuan'; } } } }, scales: { x: { beginAtZero: true, ticks: { callback: function (v) { return rpk(v); } } }, y: { grid: { display: false } } } } });
-    // D. kontribusi: dealer bila kolomnya ada, jika tidak per wilayah
-    var pakaiDealer = S.ix.dealer >= 0, kon = urutDesc(agg(rows, function (r) { return pakaiDealer ? r.dealer : r.wil; }), 'nom');
-    if (kon.length > 8) { var sisa = kon.slice(8).reduce(function (a, x) { return { k: 'Lainnya', n: a.n + x.n, nom: a.nom + x.nom }; }, { k: 'Lainnya', n: 0, nom: 0 }); kon = kon.slice(0, 8).concat([sisa]); }
-    el('dtrKartuD').querySelector('h2').textContent = pakaiDealer ? 'Kontribusi Dealer (Nominal)' : 'Kontribusi per Wilayah (Nominal)';
-    var tot = kon.reduce(function (a, x) { return a + x.nom; }, 0) || 1;
-    buat('dtrCD', { type: 'doughnut', data: { labels: kon.map(function (x) { return x.k; }), datasets: [{ data: kon.map(function (x) { return x.nom; }), backgroundColor: WARNA, borderWidth: 1 }] },
-      options: { cutout: '58%', plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: function (c) { return ' ' + c.label + ': ' + rp(c.parsed) + ' (' + (c.parsed / tot * 100).toFixed(1).replace('.', ',') + '%)'; } } } } } });
-    // F. R2 vs R4
+    var cn = urutDesc(cab, 'n').slice(0, 15), co = urutDesc(cab, 'os').slice(0, 15);
+    buat('dtrCB', { type: 'bar', data: { labels: cn.map(function (x) { return x.k; }), datasets: [{ label: 'Total unit', data: cn.map(function (x) { return x.n; }), backgroundColor: '#2563eb', borderRadius: 5 }] },
+      options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return ' ' + nf(c.parsed.x) + ' unit'; } } } }, scales: { x: sumbuN, y: { grid: { display: false } } } } });
+    buat('dtrCC', { type: 'bar', data: { labels: co.map(function (x) { return x.k; }), datasets: [{ label: 'OS', data: co.map(function (x) { return x.os; }), backgroundColor: '#16a34a', borderRadius: 5 }] },
+      options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return ' OS: ' + rp(c.parsed.x); }, afterLabel: function (c) { return ' ' + nf(co[c.dataIndex].n) + ' unit'; } } } }, scales: { x: { beginAtZero: true, ticks: { callback: function (v) { return rpk(v); } } }, y: { grid: { display: false } } } } });
+    // D. kontribusi OS: dealer bila kolomnya ada, jika tidak per wilayah
+    var pakaiDealer = S.ix.dealer >= 0, kon = urutDesc(agg(rows, function (r) { return pakaiDealer ? r.dealer : r.wil; }), 'os');
+    if (kon.length > 8) { var sisa = kon.slice(8).reduce(function (a, x) { return { k: 'Lainnya', n: a.n + x.n, os: a.os + x.os }; }, { k: 'Lainnya', n: 0, os: 0 }); kon = kon.slice(0, 8).concat([sisa]); }
+    el('dtrKartuD').querySelector('h2').textContent = pakaiDealer ? 'Kontribusi Dealer (OS)' : 'Kontribusi per Wilayah (OS)';
+    var tot = kon.reduce(function (a, x) { return a + x.os; }, 0) || 1;
+    buat('dtrCD', { type: 'doughnut', data: { labels: kon.map(function (x) { return x.k; }), datasets: [{ data: kon.map(function (x) { return x.os; }), backgroundColor: WARNA, borderWidth: 1 }] },
+      options: { cutout: '58%', plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: function (c) { return ' ' + c.label + ': ' + rp(c.parsed) + ' (' + (c.parsed / tot * 100).toFixed(1).replace('.', ',') + '%)'; }, afterLabel: function (c) { return ' ' + nf(kon[c.dataIndex].n) + ' unit'; } } } } } });
+    // F. R2 vs R4 (OS)
     var rr = agg(rows, function (r) { return r.r; }).sort(function (a, b) { return String(a.k).localeCompare(b.k); });
-    buat('dtrCF', { type: 'bar', data: { labels: rr.map(function (x) { return x.k; }), datasets: [{ label: 'Nominal pencairan', data: rr.map(function (x) { return x.nom; }), backgroundColor: rr.map(function (x, i) { return WARNA[i]; }), borderRadius: 6 }] },
-      options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return ' Nominal: ' + rp(c.parsed.y); }, afterLabel: function (c) { var o = rr[c.dataIndex]; return ' ' + nf(o.n) + ' pengajuan · rata-rata ' + rp(o.n ? o.nom / o.n : 0); } } } }, scales: { y: sumbuRp, x: { grid: { display: false } } } } });
-    // G. tenor
+    buat('dtrCF', { type: 'bar', data: { labels: rr.map(function (x) { return x.k; }), datasets: [{ label: 'OS', data: rr.map(function (x) { return x.os; }), backgroundColor: rr.map(function (x, i) { return WARNA[i]; }), borderRadius: 6 }] },
+      options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return ' OS: ' + rp(c.parsed.y); }, afterLabel: function (c) { return ' ' + nf(rr[c.dataIndex].n) + ' unit'; } } } }, scales: { y: sumbuRp, x: { grid: { display: false } } } } });
+    // G. tenor (unit)
     var tn = agg(rows, function (r) { return r.tenor; }).sort(function (a, b) { return (+a.k || 0) - (+b.k || 0); });
-    buat('dtrCG', { type: 'bar', data: { labels: tn.map(function (x) { return x.k + ' bln'; }), datasets: [{ label: 'Pengajuan', data: tn.map(function (x) { return x.n; }), backgroundColor: '#8b5cf6', borderRadius: 6 }] },
-      options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return ' ' + nf(c.parsed.y) + ' pengajuan'; }, afterLabel: function (c) { return ' Nominal: ' + rp(tn[c.dataIndex].nom); } } } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { grid: { display: false } } } } });
+    buat('dtrCG', { type: 'bar', data: { labels: tn.map(function (x) { return x.k + ' bln'; }), datasets: [{ label: 'Total unit', data: tn.map(function (x) { return x.n; }), backgroundColor: '#8b5cf6', borderRadius: 6 }] },
+      options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return ' ' + nf(c.parsed.y) + ' unit'; } } } }, scales: { y: sumbuN, x: { grid: { display: false } } } } });
   }
 
   /* ---------- ranking ---------- */
@@ -27917,13 +27941,13 @@ var DTREPORT = (function () {
     return h;
   }
   function ranking(rows) {
-    var cab = agg(rows, function (r) { return r.cab; }), cmo = agg(rows, function (r) { return r.cmo; });
-    var subN = function (x) { return rpk(x.nom); }, subR = function (x) { return nf(x.n) + ' pengajuan'; };
-    var h = rankKartu('Cabang · Jumlah Pengajuan', cab, 'n', nf, subN) + rankKartu('Cabang · Nominal Pencairan', cab, 'nom', rp, subR);
-    if (S.ix.dealer >= 0) h += rankKartu('Dealer · Kontribusi (Nominal)', agg(rows, function (r) { return r.dealer; }), 'nom', rp, subR);
-    if (S.ix.unit >= 0) h += rankKartu('Unit / Jenis Kendaraan · Nominal', agg(rows, function (r) { return r.unit; }), 'nom', rp, subR);
-    if (S.ix.cmo >= 0) h += rankKartu('CMO · Kontribusi (Nominal)', cmo, 'nom', rp, subR);
-    if (S.ix.wil >= 0) h += rankKartu('Wilayah · Nominal Pencairan', agg(rows, function (r) { return r.wil; }), 'nom', rp, subR);
+    var cab = agg(rows, function (r) { return r.cab; }), cmo = agg(rows, function (r) { return r.cmo; }), wil = agg(rows, function (r) { return r.wil; });
+    var unit = function (x) { return nf(x.n) + ' unit'; }, kosongSub = function () { return ''; };
+    var h = rankKartu('Cabang · Total Unit', cab, 'n', function (v) { return nf(v) + ' unit'; }, kosongSub) + rankKartu('Cabang · OS', cab, 'os', rp, unit);
+    if (S.ix.dealer >= 0) h += rankKartu('Dealer · Kontribusi (OS)', agg(rows, function (r) { return r.dealer; }), 'os', rp, unit);
+    if (S.ix.unit >= 0) h += rankKartu('Unit / Jenis Kendaraan · OS', agg(rows, function (r) { return r.unit; }), 'os', rp, unit);
+    if (S.ix.cmo >= 0) h += rankKartu('CMO · OS', cmo, 'os', rp, unit);
+    if (S.ix.wil >= 0) h += rankKartu('Wilayah · OS', wil, 'os', rp, unit);
     el('dtrRank').innerHTML = h;
   }
 
@@ -27950,10 +27974,8 @@ var DTREPORT = (function () {
 
   /* ---------- export (mengikuti filter aktif) ---------- */
   function ringkas(rows) {
-    var nom = 0, os = 0; rows.forEach(function (r) { nom += r.nom; os += r.os; });
-    var cab = urutDesc(agg(rows, function (r) { return r.cab; }), 'n')[0], pd = S.ix.dealer >= 0, ok = urutDesc(agg(rows, function (r) { return pd ? r.dealer : r.cmo; }), 'n')[0];
-    return [['Total Pengajuan', nf(rows.length)], ['Total OS', rp(os)], ['Total Pencairan', rp(nom)], ['Rata-rata Pinjaman', rp(rows.length ? nom / rows.length : 0)],
-      ['Cabang Teraktif', cab ? cab.k + ' (' + nf(cab.n) + ' pengajuan)' : '-'], [pd ? 'Dealer Terbanyak' : 'CMO Terbanyak', ok ? ok.k + ' (' + nf(ok.n) + ' pengajuan)' : '-']];
+    var os = 0; rows.forEach(function (r) { os += r.os; });
+    return [['Total Unit', nf(rows.length)], ['Total OS', rp(os)], ['Rata-rata OS per Unit', rp(rows.length ? os / rows.length : 0)]];
   }
   function filterAktif() {
     var f = S.filter || {}, o = [];
@@ -27972,8 +27994,8 @@ var DTREPORT = (function () {
     var rows = dataUrut(), wb = XLSX.utils.book_new();
     var a = [['LAPORAN DANA TUNAI'], ['Periode', periodeLabel(rows)], ['Filter', filterAktif()], ['Dibuat', new Date().toLocaleString('id-ID')], [], ['RINGKASAN KPI']].concat(ringkas(rows));
     var ws1 = XLSX.utils.aoa_to_sheet(a); ws1['!cols'] = [{ wch: 22 }, { wch: 60 }]; XLSX.utils.book_append_sheet(wb, ws1, 'Ringkasan');
-    var cab = urutDesc(agg(rows, function (r) { return r.cab; }), 'nom'), b = [['Cabang', 'Jumlah Pengajuan', 'Nominal Pencairan', 'OS']];
-    cab.forEach(function (x) { b.push([x.k, x.n, x.nom, x.os]); }); var ws2 = XLSX.utils.aoa_to_sheet(b); ws2['!cols'] = [{ wch: 14 }, { wch: 18 }, { wch: 20 }, { wch: 20 }]; XLSX.utils.book_append_sheet(wb, ws2, 'Per Cabang');
+    var cab = urutDesc(agg(rows, function (r) { return r.cab; }), 'os'), b = [['Cabang', 'Total Unit', 'OS']];
+    cab.forEach(function (x) { b.push([x.k, x.n, x.os]); }); var ws2 = XLSX.utils.aoa_to_sheet(b); ws2['!cols'] = [{ wch: 14 }, { wch: 14 }, { wch: 20 }]; XLSX.utils.book_append_sheet(wb, ws2, 'Per Cabang');
     var d = [S.kolom.map(function (c) { return c.h; })];
     rows.forEach(function (r) { d.push(S.kolom.map(function (c, i) { return c.tipe === 'rp' ? r.key[i] : (c.tipe === 'num' ? r.key[i] : r.tampil[i]); })); });
     var tr = ['TOTAL']; for (var i = 1; i < S.kolom.length; i++) tr.push(S.kolom[i].tipe === 'rp' ? rows.reduce(function (s, r) { return s + r.key[i]; }, 0) : ''); d.push(tr);
@@ -28003,6 +28025,7 @@ var DTREPORT = (function () {
   }
   function pasang() {
     var tab = el('tabInvDatun'); if (!tab) return;
+    tab.addEventListener('click', klikHide); terapHide();
     new MutationObserver(function () { if (tab.classList.contains('active')) { if (!tab._akt) { tab._akt = 1; buka(); } } else tab._akt = 0; }).observe(tab, { attributes: true, attributeFilter: ['class'] });
     if (tab.classList.contains('active')) { tab._akt = 1; buka(); }
     new MutationObserver(function () { if (S.data && tab.classList.contains('active')) grafik(S.baris); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
