@@ -27864,12 +27864,25 @@ var DTREPORT = (function () {
     terapHide(); if (!HIDE[k] && S.data) setTimeout(function () { Object.keys(chart).forEach(function (i) { chart[i].resize(); }); }, 30);
   }
 
-  function kpi(rows) {
-    var n = rows.length, os = 0; rows.forEach(function (r) { os += r.os; });
+  /* KPI dihitung setahun penuh: tahun filter, atau tahun dari bulan terpilih, atau tahun terbaru di data. Filter lain tetap berlaku, filter bulan diabaikan. */
+  function kpiData() {
+    var f = S.filter || {}, defs = S.defs || [], tahun = f.tahun || (f.bulan ? f.bulan.slice(0, 4) : '');
+    var dasar = S.data.filter(function (r) {
+      for (var i = 0; i < defs.length; i++) { if (defs[i].id === 'bulan' || defs[i].id === 'tahun') continue; var v = f[defs[i].id]; if (v && String(defs[i].get(r)) !== v) return false; }
+      return !f.q || r.cari.indexOf(f.q) >= 0;
+    });
+    if (!tahun) { var th = dasar.filter(function (r) { return r.ym; }).map(function (r) { return r.ym.slice(0, 4); }).sort(); tahun = th.length ? th[th.length - 1] : ''; }
+    var n = 0, os = 0, bl = {};
+    dasar.forEach(function (r) { if (!tahun || r.ym.slice(0, 4) !== tahun) return; n++; os += r.os; bl[r.ym] = 1; });
+    var kb = Object.keys(bl).sort();
+    return { tahun: tahun, n: n, os: os, bln: kb.length, avg: kb.length ? os / kb.length : 0, awal: kb[0], akhir: kb[kb.length - 1] };
+  }
+  function kpi() {
+    var d = kpiData(), rentang = d.bln ? ymPendek(d.awal) + ' – ' + ymPendek(d.akhir) + ' · ' + d.bln + ' bulan' : 'tidak ada data';
     var k = [
-      ['TOTAL UNIT', nf(n), 'jumlah unit pada filter aktif', '#2563eb'],
-      ['TOTAL OS', rp(os), 'outstanding (kolom OS) \u00b7 ' + rpk(os), '#8b5cf6'],
-      ['RATA-RATA OS PER UNIT', rp(n ? os / n : 0), 'total OS \u00f7 total unit', '#16a34a']
+      ['TOTAL UNIT ' + (d.tahun || ''), nf(d.n), 'akumulasi unit setahun · ' + rentang, '#2563eb'],
+      ['TOTAL OS ' + (d.tahun || ''), rp(d.os), 'akumulasi OS setahun · ' + rpk(d.os), '#8b5cf6'],
+      ['RATA-RATA OS PER BULAN', rp(d.avg), 'total OS ' + (d.tahun || '') + ' \u00f7 ' + d.bln + ' bulan berdata', '#16a34a']
     ];
     el('dtrKpi').innerHTML = k.map(function (x) { return '<div class="dk-kpi" style="--dk-accent:' + x[3] + '"><div class="dk-label">' + x[0] + '</div><div class="dk-value">' + x[1] + '</div><div class="dk-sub">' + x[2] + '</div></div>'; }).join('');
   }
@@ -27978,9 +27991,9 @@ var DTREPORT = (function () {
   function ukuran(v) { S.ukuran = +v || 25; S.hal = 1; tabel(); }
 
   /* ---------- export (mengikuti filter aktif) ---------- */
-  function ringkas(rows) {
-    var os = 0; rows.forEach(function (r) { os += r.os; });
-    return [['Total Unit', nf(rows.length)], ['Total OS', rp(os)], ['Rata-rata OS per Unit', rp(rows.length ? os / rows.length : 0)]];
+  function ringkas() {
+    var d = kpiData();
+    return [['Tahun', d.tahun || '-'], ['Total Unit (setahun)', nf(d.n)], ['Total OS (akumulasi setahun)', rp(d.os)], ['Rata-rata OS per Bulan', rp(d.avg) + ' (' + d.bln + ' bulan berdata)']];
   }
   function filterAktif() {
     var f = S.filter || {}, o = [];
