@@ -28007,20 +28007,98 @@ var DTREPORT = (function () {
     var ws3 = XLSX.utils.aoa_to_sheet(d); ws3['!cols'] = S.kolom.map(function (c) { return { wch: c.tipe === 'rp' ? 16 : Math.max(8, Math.min(26, c.h.length + 6)) }; }); XLSX.utils.book_append_sheet(wb, ws3, 'Detail Transaksi');
     XLSX.writeFile(wb, namaFile('xlsx'));
   }
+  /* ---------- PDF: format "JUMLAH PEMBIAYAAN DATUN R2&R4" (bulan lalu vs bulan terpilih + % grow) ---------- */
+  var URUT_WIL = ['SUMUT', 'RIAU', 'PADANG', 'ACEH', 'BATAM'];
+  var URUT_CAB = ['NRA', 'PHU', 'BJI', 'PMS', 'KSN', 'RAP', 'PSP', 'PBR', 'PRG', 'PKC', 'SRK', 'AMK', 'PMR', 'UBT', 'TLK', 'DRI', 'KDS', 'DMI', 'BBT', 'FLM', 'PDG',
+    'BNA', 'SGL', 'BRN', 'LSM', 'LGS', 'KSP', 'TKN', 'BKJ', 'KTC', 'MLH', 'BPD', 'SML', 'TTN', 'SBS', 'BTM'];
+  function kosongBlok() { return { r2n: 0, r2o: 0, r4n: 0, r4o: 0, tn: 0, to: 0 }; }
+  function tambahBlok(o, r) {
+    var t = String(r.r || ''); o.tn++; o.to += r.os;
+    if (/2/.test(t)) { o.r2n++; o.r2o += r.os; } else if (/4/.test(t)) { o.r4n++; o.r4o += r.os; }
+  }
+  function jumlahBlok(o, x) { Object.keys(o).forEach(function (k) { o[k] += x[k]; }); }
+  function barisPdf() {
+    var f = S.filter || {}, defs = S.defs || [];
+    var dasar = S.data.filter(function (r) {
+      for (var i = 0; i < defs.length; i++) { if (defs[i].id === 'bulan' || defs[i].id === 'tahun') continue; var v = f[defs[i].id]; if (v && String(defs[i].get(r)) !== v) return false; }
+      return !f.q || r.cari.indexOf(f.q) >= 0;
+    });
+    var ymNow = f.bulan;
+    if (!ymNow) { var ada = dasar.filter(function (r) { return r.ym; }).map(function (r) { return r.ym; }).sort(); ymNow = ada.length ? ada[ada.length - 1] : ''; }
+    if (!ymNow) return null;
+    var yy = +ymNow.slice(0, 4), mm = +ymNow.slice(5, 7) - 1; if (mm < 1) { yy--; mm = 12; }
+    var ymPrev = yy + '-' + ('0' + mm).slice(-2), cab = {};
+    dasar.forEach(function (r) {
+      if (r.ym !== ymNow && r.ym !== ymPrev) return;
+      var k = r.cab || '(KOSONG)', o = cab[k] || (cab[k] = { k: k, wil: r.wil || '(TANPA WILAYAH)', a: kosongBlok(), b: kosongBlok() });
+      tambahBlok(r.ym === ymNow ? o.b : o.a, r);
+    });
+    var wl = {}; Object.keys(cab).forEach(function (k) { var o = cab[k]; (wl[o.wil] = wl[o.wil] || []).push(o); });
+    var urutCab = function (x, y) {
+      var i = URUT_CAB.indexOf(x.k), j = URUT_CAB.indexOf(y.k);
+      if (i >= 0 && j >= 0) return i - j; if (i >= 0) return -1; if (j >= 0) return 1;
+      return (y.b.to - x.b.to) || x.k.localeCompare(y.k);
+    };
+    var wils = Object.keys(wl).sort(function (x, y) {
+      var i = URUT_WIL.indexOf(x), j = URUT_WIL.indexOf(y);
+      if (i >= 0 && j >= 0) return i - j; if (i >= 0) return -1; if (j >= 0) return 1; return x.localeCompare(y);
+    });
+    return { ymNow: ymNow, ymPrev: ymPrev, wils: wils.map(function (w) { return { w: w, rows: wl[w].sort(urutCab) }; }) };
+  }
   function pdf() {
     if (!S.data || !window.jspdf || !window.jspdf.jsPDF) { alert('Data / pustaka PDF belum siap.'); return; }
-    var rows = dataUrut(), doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' }), L = 10;
-    doc.setFontSize(15); doc.setFont(undefined, 'bold'); doc.text('LAPORAN DANA TUNAI', L, 14);
-    doc.setFontSize(9); doc.setFont(undefined, 'normal'); doc.text('Periode: ' + periodeLabel(rows) + '   |   Dicetak: ' + new Date().toLocaleString('id-ID'), L, 20);
-    doc.text('Filter: ' + filterAktif(), L, 25, { maxWidth: 277 });
-    doc.autoTable({ startY: 29, head: [['Indikator', 'Nilai']], body: ringkas(rows), theme: 'grid', styles: { fontSize: 8, cellPadding: 1.6 }, headStyles: { fillColor: [15, 37, 64] }, columnStyles: { 0: { cellWidth: 45, fontStyle: 'bold' } }, margin: { left: L, right: L }, tableWidth: 150 });
-    var nom = 0, os = 0; rows.forEach(function (r) { nom += r.nom; os += r.os; });
-    var foot = S.kolom.map(function (c, i) { return i === 0 ? 'TOTAL' : (c.i === S.ix.nom ? rp(nom) : c.i === S.ix.os ? rp(os) : ''); });
-    var rpCol = {}; S.kolom.forEach(function (c, i) { if (c.tipe === 'rp') rpCol[i] = { halign: 'right' }; });
-    doc.autoTable({ startY: doc.lastAutoTable.finalY + 6, head: [S.kolom.map(function (c) { return c.h; })], body: rows.map(function (r) { return r.tampil; }), foot: [foot], theme: 'grid',
-      styles: { fontSize: 6.5, cellPadding: 1.2, overflow: 'linebreak' }, headStyles: { fillColor: [15, 37, 64], textColor: 255 }, footStyles: { fillColor: [226, 232, 240], textColor: 20, fontStyle: 'bold' }, columnStyles: rpCol, margin: { left: L, right: L, bottom: 12 },
-      didDrawPage: function () { doc.setFontSize(7); doc.setTextColor(120); doc.text('Halaman ' + doc.internal.getNumberOfPages(), 287, 205, { align: 'right' }); doc.setTextColor(0); } });
-    doc.save(namaFile('pdf'));
+    var lap = barisPdf(); if (!lap || !lap.wils.length) { alert('Tidak ada data pada filter ini untuk dibuat laporan.'); return; }
+    var doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' }), L = 8;
+    var KUNING = [255, 242, 0], HIJAU = [146, 208, 80], BIRU = [21, 101, 246], UNGU = [112, 48, 160];
+    var judulBln = function (ym) { return 'LAPORAN CLOSING ' + BLN[+ym.slice(5) - 1].toUpperCase() + ' ' + ym.slice(0, 4); };
+    var pct = function (c, p) { return p > 0 ? Math.round((c - p) / p * 100) + '%' : '-'; };
+    var cellBlok = function (o) { return [nf(o.r2n), nf(o.r2o), nf(o.r4n), nf(o.r4o), nf(o.tn), nf(o.to)]; };
+    var cellGrow = function (a, b) { return [pct(b.r2n, a.r2n), pct(b.r2o, a.r2o), pct(b.r4n, a.r4n), pct(b.r4o, a.r4o), pct(b.tn, a.tn), pct(b.to, a.to)]; };
+    var body = [], tipe = [], tot = { a: kosongBlok(), b: kosongBlok() };
+    lap.wils.forEach(function (g) {
+      var sub = { a: kosongBlok(), b: kosongBlok() };
+      g.rows.forEach(function (o) {
+        body.push([o.k].concat(cellBlok(o.a), cellBlok(o.b), cellGrow(o.a, o.b))); tipe.push('cab');
+        jumlahBlok(sub.a, o.a); jumlahBlok(sub.b, o.b);
+      });
+      body.push(['TOTAL ' + g.w].concat(cellBlok(sub.a), cellBlok(sub.b), cellGrow(sub.a, sub.b))); tipe.push('sub');
+      jumlahBlok(tot.a, sub.a); jumlahBlok(tot.b, sub.b);
+    });
+    body.push(['Total Pembiayaan'].concat(cellBlok(tot.a), cellBlok(tot.b), cellGrow(tot.a, tot.b))); tipe.push('grand');
+
+    var H = function (t, st, extra) { var c = { content: t, styles: Object.assign({ halign: 'center', valign: 'middle', fontStyle: 'bold' }, st) }; if (extra) Object.keys(extra).forEach(function (k) { c[k] = extra[k]; }); return c; };
+    var sKun = { fillColor: KUNING, textColor: 0 }, sHij = { fillColor: HIJAU, textColor: 0 }, sBir = { fillColor: BIRU, textColor: 255 }, sUng = { fillColor: UNGU, textColor: 255 };
+    var unOs = function (st) { return [H('UNIT', st), H('OS', st), H('UNIT', st), H('OS', st), H('UNIT', st), H('OS', st)]; };
+    var head = [
+      [H('JUMLAH PEMBIAYAAN DATUN R2&R4', Object.assign({ fontSize: 10, fontStyle: 'bolditalic' }, sKun), { colSpan: 19 })],
+      [H('CABANG', sKun, { rowSpan: 3 }), H(judulBln(lap.ymPrev), sHij, { colSpan: 6 }), H(judulBln(lap.ymNow), sBir, { colSpan: 6 }), H('% GROW (vs ' + ymPendek(lap.ymPrev) + ')', sUng, { colSpan: 6 })],
+      [H('R2', sHij, { colSpan: 2 }), H('R4', sHij, { colSpan: 2 }), H('TOTAL R2 + R4', sHij, { colSpan: 2 }),
+       H('R2', sBir, { colSpan: 2 }), H('R4', sBir, { colSpan: 2 }), H('TOTAL R2 + R4', sBir, { colSpan: 2 }),
+       H('R2', sUng, { colSpan: 2 }), H('R4', sUng, { colSpan: 2 }), H('TOTAL R2+R4', sUng, { colSpan: 2 })],
+      [].concat(unOs(sHij), unOs(sBir), unOs(sUng))
+    ];
+    var cs = { 0: { halign: 'left', fontStyle: 'bold' } }, c;
+    for (c = 1; c <= 18; c++) { cs[c] = { halign: ((c - 1) % 6) % 2 === 0 ? 'center' : 'right' }; }
+    var fs = Math.max(5.2, Math.min(6.8, 190 / ((body.length + 4.4) * 0.646))), pd = fs * 0.12;
+    doc.autoTable({
+      startY: 8, head: head, body: body, theme: 'grid', margin: { left: L, right: L, top: 8, bottom: 12 },
+      styles: { fontSize: fs, cellPadding: { top: pd, bottom: pd, left: 0.9, right: 0.9 }, lineColor: [150, 150, 150], lineWidth: 0.1, textColor: 20, overflow: 'linebreak' },
+      columnStyles: cs, rowPageBreak: 'avoid',
+      didParseCell: function (d) {
+        if (d.section !== 'body') return;
+        var t = tipe[d.row.index], ci = d.column.index, st = d.cell.styles;
+        if (ci === 0) st.fillColor = t === 'cab' ? [255, 255, 153] : KUNING;
+        else if (ci <= 6) st.fillColor = t === 'cab' ? [238, 247, 228] : t === 'sub' ? [214, 232, 190] : [190, 220, 150];
+        else if (ci <= 12) st.fillColor = t === 'cab' ? [228, 238, 252] : t === 'sub' ? [190, 212, 245] : [150, 185, 240];
+        else {
+          st.fillColor = t === 'cab' ? [240, 234, 248] : t === 'sub' ? [221, 208, 238] : [196, 174, 224];
+          var v = String(d.cell.raw || ''); if (v.charAt(0) === '-' && v.length > 1) st.textColor = [192, 0, 0]; else if (/^\d+%$/.test(v) && +v.slice(0, -1) > 0) st.textColor = [0, 110, 40];
+        }
+        if (t !== 'cab') st.fontStyle = 'bold';
+      },
+      didDrawPage: function () { doc.setFontSize(6.5); doc.setTextColor(110); doc.text('Dicetak: ' + new Date().toLocaleString('id-ID') + '   |   ' + filterAktif().replace(/Bulan: [^|]*\|?\s*/, ''), L, 205); doc.text('Halaman ' + doc.internal.getNumberOfPages(), 289, 205, { align: 'right' }); doc.setTextColor(0); }
+    });
+    doc.save('Laporan_Datun_R2R4_' + BLN[+lap.ymNow.slice(5) - 1] + '_' + lap.ymNow.slice(0, 4) + '.pdf');
   }
 
   /* ---------- aktivasi tab & tema (tanpa mengubah switchTab) ---------- */
