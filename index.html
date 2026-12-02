@@ -4337,7 +4337,7 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
       <div class="dtr-sec" data-k="grafik" title="Klik untuk sembunyikan / tampilkan">Grafik Analisis</div>
       <div class="dtr-grid">
         <div class="card"><h2>OS per Bulan</h2><div class="chart-box"><canvas id="dtrCA"></canvas></div></div>
-        <div class="card"><h2>Total Unit s/d Tanggal: Bulan Ini vs Bulan Lalu</h2><div class="chart-box"><canvas id="dtrCE"></canvas></div></div>
+        <div class="card"><h2>Total Unit s/d Tanggal Hari Ini: Bulan Ini vs Bulan Lalu</h2><div class="dtr-catatan" id="dtrKetE" style="margin:0 0 8px"></div><div class="chart-box"><canvas id="dtrCE"></canvas></div></div>
         <div class="card"><h2>Total Unit per Cabang</h2><div class="chart-box tinggi"><canvas id="dtrCB"></canvas></div></div>
         <div class="card"><h2>OS per Cabang</h2><div class="chart-box tinggi"><canvas id="dtrCC"></canvas></div></div>
         <div class="card" id="dtrKartuD"><h2>Kontribusi per Wilayah (OS)</h2><div class="chart-box"><canvas id="dtrCD"></canvas></div></div>
@@ -27898,24 +27898,19 @@ var DTREPORT = (function () {
       { type: 'line', label: 'Total unit', data: bln.map(function (x) { return x.n; }), borderColor: '#f0b429', backgroundColor: '#f0b429', tension: .3, yAxisID: 'y1' }] },
       options: { interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: function (c) { return c.dataset.yAxisID === 'y1' ? ' Total unit: ' + nf(c.parsed.y) : ' OS: ' + rp(c.parsed.y); } } } },
         scales: { y: sumbuRp, y1: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { precision: 0 } }, x: { grid: { display: false } } } } });
-    // E. per tanggal: total unit kumulatif s/d tgl N, bulan terpilih vs bulan lalu
-    var ymList = []; rows.forEach(function (r) { if (r.d && ymList.indexOf(r.ym) < 0) ymList.push(r.ym); }); ymList.sort();
-    var ymNow = ymList.length ? ymList[ymList.length - 1] : null, ymPrev = null;
-    if (ymNow) { var yy = +ymNow.slice(0, 4), mm = +ymNow.slice(5, 7) - 1; if (mm < 1) { yy--; mm = 12; } ymPrev = yy + '-' + ('0' + mm).slice(-2); }
-    var hr = { a: {}, b: {} }, tglAkhir = 0;
-    rows.forEach(function (r) { if (!r.d) return; var t = r.d.getDate();
-      if (r.ym === ymNow) { hr.a[t] = (hr.a[t] || 0) + 1; if (t > tglAkhir) tglAkhir = t; } else if (r.ym === ymPrev) { hr.b[t] = (hr.b[t] || 0) + 1; } });
-    var lbl = [], kA = [], kB = [], sa = 0, sb = 0;
-    for (var t = 1; t <= 31; t++) { lbl.push(t); sa += hr.a[t] || 0; sb += hr.b[t] || 0; kA.push(t <= tglAkhir ? sa : null); kB.push(sb); }
-    var namaA = ymNow ? ymPendek(ymNow) : 'Bulan ini', namaB = ymPrev ? ymPendek(ymPrev) : 'Bulan lalu';
-    buat('dtrCE', { type: 'line', data: { labels: lbl, datasets: [
-      { label: namaA, data: kA, borderColor: '#16a34a', backgroundColor: '#16a34a', tension: .25, pointRadius: 2, spanGaps: false },
-      { label: namaB, data: kB, borderColor: '#f0b429', backgroundColor: '#f0b429', tension: .25, pointRadius: 2, borderDash: [5, 4] }] },
-      options: { interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: {
-        title: function (i) { return 'Total s/d tgl ' + i[0].label; },
-        label: function (c) { return ' ' + c.dataset.label + ': ' + nf(c.parsed.y) + ' unit'; },
-        footer: function (i) { var x = i[0] && i[0].parsed.y, y = i[1] && i[1].parsed.y; return (x != null && y != null) ? 'Selisih: ' + (x - y >= 0 ? '+' : '') + nf(x - y) + ' unit' : ''; } } } },
-        scales: { y: sumbuN, x: { grid: { display: false }, title: { display: true, text: 'Tanggal', color: tema().tx } } } } });
+    // E. total unit s/d tanggal hari ini, dibandingkan dengan tanggal yang sama di bulan-bulan sebelumnya
+    var N = new Date().getDate(), cut = {};
+    rows.forEach(function (r) { if (!r.d) return; var o = cut[r.ym] || (cut[r.ym] = 0); if (r.d.getDate() <= N) cut[r.ym] = o + 1; });
+    var kb = Object.keys(cut).sort(), nK = kb.length;
+    var warnaE = kb.map(function (k, i) { return i === nK - 1 ? '#16a34a' : i === nK - 2 ? '#f0b429' : '#94a3b8'; });
+    buat('dtrCE', { type: 'bar', data: { labels: kb.map(ymPendek), datasets: [
+      { label: 'Total unit tgl 1–' + N, data: kb.map(function (k) { return cut[k]; }), backgroundColor: warnaE, borderRadius: 6 }] },
+      options: { plugins: { legend: { display: false }, tooltip: { callbacks: {
+        title: function (i) { return i[0].label + ' · tgl 1–' + N; },
+        label: function (c) { return ' ' + nf(c.parsed.y) + ' unit'; },
+        footer: function (i) { var ix = i[0].dataIndex; if (ix < 1) return ''; var d = cut[kb[ix]] - cut[kb[ix - 1]]; return 'vs ' + ymPendek(kb[ix - 1]) + ': ' + (d >= 0 ? '+' : '') + nf(d) + ' unit'; } } } },
+        scales: { y: sumbuN, x: { grid: { display: false } } } } });
+    var ket = el('dtrKetE'); if (ket) ket.textContent = nK > 1 ? 'Hari ini tgl ' + N + ': ' + ymPendek(kb[nK - 1]) + ' = ' + nf(cut[kb[nK - 1]]) + ' unit vs ' + ymPendek(kb[nK - 2]) + ' = ' + nf(cut[kb[nK - 2]]) + ' unit (' + (cut[kb[nK - 1]] - cut[kb[nK - 2]] >= 0 ? '+' : '') + nf(cut[kb[nK - 1]] - cut[kb[nK - 2]]) + ')' : '';
     // B & C. per cabang (horizontal): total unit dan OS
     var cab = agg(rows, function (r) { return r.cab; });
     var cn = urutDesc(cab, 'n').slice(0, 15), co = urutDesc(cab, 'os').slice(0, 15);
