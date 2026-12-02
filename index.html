@@ -4282,8 +4282,8 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
         #tabInvDatun .dtr-bar { display:block; height:6px; border-radius:6px; background:var(--dtr-bar); opacity:.75; margin-top:5px; }
         #tabInvDatun .dtr-kosong { text-align:center; color:var(--dtr-mut); padding:28px 10px; font-size:13px; }
         #tabInvDatun .dtr-sec { cursor:pointer; user-select:none; }
-        #tabInvDatun .dtr-sec::after { content:"▾"; margin-left:8px; opacity:.6; }
-        #tabInvDatun .dtr-sec.dtr-tutup::after { content:"▸ (disembunyikan)"; font-weight:600; letter-spacing:0; text-transform:none; font-size:11px; }
+        #tabInvDatun .dtr-sec::after { content:"Sembunyikan ▾"; margin-left:10px; padding:3px 10px; border-radius:999px; background:var(--dtr-bg2); color:var(--dtr-mut); font-size:10.5px; font-weight:700; letter-spacing:.2px; text-transform:none; vertical-align:middle; }
+        #tabInvDatun .dtr-sec.dtr-tutup::after { content:"Tampilkan ▸"; background:#F0B429; color:#0f2540; }
         #tabInvDatun .dtr-hd { cursor:pointer; user-select:none; }
         #tabInvDatun .dtr-hd::after { content:"▾"; float:right; opacity:.55; font-size:12px; }
         #tabInvDatun .card.dtr-tutup > h2 { margin-bottom:0; padding-bottom:0; border-bottom:0; }
@@ -4318,7 +4318,6 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
       <div class="card">
         <h2>Filter Laporan</h2>
         <div class="controls">
-          <div class="field"><label>Pencarian</label><input type="text" id="dtrQ" placeholder="Nama, rekening, kode, CMO&hellip;" autocomplete="off"></div>
           <span id="dtrSel" style="display:contents"></span>
         </div>
         <div class="actions">
@@ -27811,7 +27810,7 @@ var DTREPORT = (function () {
   }
   function ambilFilter() {
     var f = {}; (S.defs || []).forEach(function (d) { var e = el('dtrF_' + d.id); f[d.id] = e ? e.value : ''; });
-    f.q = (el('dtrQ').value || '').trim().toLowerCase(); S.filter = f;
+    f.q = ''; S.filter = f;
   }
   function saring() {
     var f = S.filter, defs = S.defs || [];
@@ -27821,7 +27820,7 @@ var DTREPORT = (function () {
     });
   }
   function terapkan() { ambilFilter(); S.hal = 1; render(); }
-  function reset() { S.filter = {}; (S.defs || []).forEach(function (d) { var e = el('dtrF_' + d.id); if (e) e.value = ''; }); el('dtrQ').value = ''; S.urut = { k: null, arah: 1 }; terapkan(); }
+  function reset() { S.filter = {}; (S.defs || []).forEach(function (d) { var e = el('dtrF_' + d.id); if (e) e.value = ''; }); S.urut = { k: null, arah: 1 }; terapkan(); }
 
   /* ---------- agregasi ---------- */
   function agg(rows, kf) {
