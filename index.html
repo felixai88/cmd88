@@ -28267,6 +28267,14 @@ var UCNCR = (function () {
     var ix = {}, kolom = [], c;
     for (c = 0; c < kepala.length; c++) { var h = String(kepala[c] == null ? '' : kepala[c]).trim(); if (h) kolom.push({ i: c, h: h, n: norm(h) }); }
     Object.keys(peta).forEach(function (k) { var f = kolom.filter(function (x) { return peta[k].indexOf(x.n) >= 0; })[0]; ix[k] = f ? f.i : -1; });
+    S.osKolom = ix.os >= 0 ? (kolom.filter(function (x) { return x.i === ix.os; })[0] || {}).h : '';
+    if (ix.os < 0) {
+      var rm = kolom.filter(function (x) { return /^RUMUS/.test(x.n); })[0];
+      if (rm) {
+        var tot = 0, ok = 0; isi.forEach(function (rw) { var v = rw && rw[rm.i]; if (v == null || String(v).trim() === '') return; tot++; if (angkaRp(v) >= 100000) ok++; });
+        if (tot && ok / tot >= 0.6) { ix.os = rm.i; S.osKolom = rm.h; }
+      }
+    }
     kolom.forEach(function (k) { k.tipe = (k.i === ix.jto || k.i === ix.bast) ? 'tgl' : 'txt'; k.sembunyi = (k.i === ix.nik); });
     var data = [], lain = 0;
     isi.forEach(function (row) {
@@ -28304,7 +28312,7 @@ var UCNCR = (function () {
       '<div class="ucr-card"><div class="ucr-filter" id="' + q('ucr-filter') + '"></div></div>' +
       '<div class="ucr-sec" data-k="grafik">Grafik Analisis</div>' +
       '<div class="ucr-charts">' +
-      ['Total OS per Cabang', 'Pencapaian Unit per Cabang', 'Pencapaian per Wilayah (Unit)', 'Persentase DP per Tipe'].map(function (t, i) { return '<div class="ucr-card"><h3>' + t + '</h3><div class="ucr-cv"><canvas id="' + q('ucrC' + (i + 1)) + '"></canvas><div class="ucr-ket" id="' + q('ucrK' + (i + 1)) + '" style="display:none"></div></div></div>'; }).join('') +
+      ['Total OS per Bulan', 'Pencapaian Unit per Cabang', 'Pencapaian per Wilayah (Unit)', 'Total Unit per Bulan'].map(function (t, i) { return '<div class="ucr-card"><h3>' + t + '</h3><div class="ucr-cv"><canvas id="' + q('ucrC' + (i + 1)) + '"></canvas><div class="ucr-ket" id="' + q('ucrK' + (i + 1)) + '" style="display:none"></div></div></div>'; }).join('') +
       '</div>' +
       '<div class="ucr-sec" data-k="detail">Detail Kontrak</div>' +
       '<div class="ucr-card"><div class="ucr-tb"><table><thead id="' + q('ucr-thead') + '"></thead><tbody id="' + q('ucr-tbody') + '"></tbody></table></div><div class="ucr-foot" id="' + q('ucr-foot') + '"></div></div>' +
@@ -28345,9 +28353,9 @@ var UCNCR = (function () {
       box.addEventListener('click', function (e) { var a = e.target.getAttribute && e.target.getAttribute('data-aksi'); if (a === 'reset') { V[m].f = {}; V[m].hal = 1; isiFilter(m); render(m); } else if (a === 'muat') muat(true); });
     }
   }
-  function terfilter(m) {
+  function terfilter(m, abaikan) {
     var f = V[m].f, rows = baris(m);
-    return rows.filter(function (r) { for (var i = 0; i < DEFS.length; i++) { var v = f[DEFS[i][0]]; if (v && DEFS[i][2](r) !== v) return false; } return true; });
+    return rows.filter(function (r) { for (var i = 0; i < DEFS.length; i++) { if (abaikan && DEFS[i][0] === abaikan) continue; var v = f[DEFS[i][0]]; if (v && DEFS[i][2](r) !== v) return false; } return true; });
   }
 
   /* ---------- render ---------- */
@@ -28374,14 +28382,17 @@ var UCNCR = (function () {
   function grafik(m, rows) {
     if (HIDE[m + ':grafik']) return;
     var hdr = 'Header yang terbaca: ' + (S.header || []).join(', ');
-    /* 1. Total OS per cabang */
-    if (S.ix.os < 0) ket('ucrK1-' + m, 'Kolom OS tidak ditemukan di sheet UCNC. ' + hdr);
+    /* 1. Total OS per bulan (abaikan filter bulan agar semua bulan tampil) */
+    var semua = terfilter(m, 'bulan').filter(function (r) { return r.ym; });
+    var cnt = {}; semua.forEach(function (r) { cnt[r.ym] = (cnt[r.ym] || 0) + 1; }); var nb4 = function (k) { return cnt[k] || 0; };
+    var bl = Object.keys(cnt).sort();
+    if (S.ix.os < 0) ket('ucrK1-' + m, 'Kolom OS tidak ditemukan di sheet UCNC (tidak ada kolom OS / Outstanding). ' + hdr);
+    else if (!bl.length) ket('ucrK1-' + m, 'Belum ada data bertanggal BAST/JTO.');
     else {
       ket('ucrK1-' + m, '');
-      var os = {}; rows.forEach(function (r) { os[r.cab] = (os[r.cab] || 0) + r.os; });
-      var cb = Object.keys(os).sort(function (a, b) { return os[b] - os[a]; });
-      buat('ucrC1-' + m, { type: 'bar', data: { labels: cb, datasets: [{ label: 'Total OS', data: cb.map(function (k) { return os[k]; }), backgroundColor: '#8b5cf6', borderRadius: 4 }] },
-        options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return ' Rp ' + nf(c.parsed.x); } } } }, scales: { x: { beginAtZero: true, ticks: { callback: function (v) { return rupiahSingkat(v); } } }, y: { grid: { display: false } } } } });
+      var osb = {}, nb = {}; semua.forEach(function (r) { osb[r.ym] = (osb[r.ym] || 0) + r.os; nb[r.ym] = (nb[r.ym] || 0) + 1; });
+      buat('ucrC1-' + m, { type: 'bar', data: { labels: bl.map(ymPendek), datasets: [{ label: 'Total OS', data: bl.map(function (k) { return osb[k]; }), backgroundColor: '#8b5cf6', borderRadius: 4 }] },
+        options: { plugins: { legend: { display: false }, tooltip: { callbacks: { title: function (c) { return ymLabel(bl[c[0].dataIndex]); }, label: function (c) { return [' OS: Rp ' + nf(c.parsed.y), ' ' + nf(nb[bl[c.dataIndex]]) + ' unit']; } } } }, scales: { y: { beginAtZero: true, ticks: { callback: function (v) { return rupiahSingkat(v); } } }, x: { grid: { display: false } } } } });
     }
     /* 2. Pencapaian unit per cabang */
     var cab = hitung(rows, function (r) { return r.cab; }).sort(function (a, b) { return b.n - a.n; });
@@ -28392,15 +28403,12 @@ var UCNCR = (function () {
     var wk = Object.keys(wl).sort(function (a, b) { return wl[b].n - wl[a].n; });
     buat('ucrC3-' + m, { type: 'bar', data: { labels: wk, datasets: [{ label: 'Unit', data: wk.map(function (k) { return wl[k].n; }), backgroundColor: WARNA.slice(0, wk.length).concat(WARNA), borderRadius: 4 }] },
       options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { var o = wl[c.label]; return [' ' + nf(o.n) + ' unit'].concat(S.ix.os >= 0 ? [' OS: Rp ' + nf(o.os)] : []); } } } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } } });
-    /* 4. Persentase DP per tipe (rata-rata, 12 tipe dengan unit terbanyak) */
-    var ada = rows.filter(function (r) { return r.dp != null; });
-    if (!ada.length) ket('ucrK4-' + m, 'Persentase DP belum bisa dihitung: butuh kolom DP (persen, atau DP nominal + OTR) dan kolom Tipe di sheet UCNC. ' + hdr);
+    /* 4. Total unit per bulan */
+    if (!bl.length) ket('ucrK4-' + m, 'Belum ada data bertanggal BAST/JTO.');
     else {
       ket('ucrK4-' + m, '');
-      var tp = {}; ada.forEach(function (r) { var o = tp[r.tipe] || (tp[r.tipe] = { n: 0, s: 0 }); o.n++; o.s += r.dp; });
-      var tk = Object.keys(tp).sort(function (a, b) { return tp[b].n - tp[a].n; }).slice(0, 12);
-      buat('ucrC4-' + m, { type: 'bar', data: { labels: tk, datasets: [{ label: 'Rata-rata DP (%)', data: tk.map(function (k) { return Math.round(tp[k].s / tp[k].n * 10) / 10; }), backgroundColor: '#f0b429', borderRadius: 4 }] },
-        options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return [' DP rata-rata ' + String(c.parsed.x).replace('.', ',') + '%', ' ' + nf(tp[c.label].n) + ' unit']; } } } }, scales: { x: { beginAtZero: true, ticks: { callback: function (v) { return v + '%'; } } }, y: { grid: { display: false } } } } });
+      buat('ucrC4-' + m, { type: 'bar', data: { labels: bl.map(ymPendek), datasets: [{ label: 'Unit', data: bl.map(function (k) { return nb4(k); }), backgroundColor: '#16a34a', borderRadius: 4 }] },
+        options: { plugins: { legend: { display: false }, tooltip: { callbacks: { title: function (c) { return ymLabel(bl[c[0].dataIndex]); }, label: function (c) { return ' ' + nf(c.parsed.y) + ' unit'; } } } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } } });
     }
   }
   function tabel(m, rows) {
