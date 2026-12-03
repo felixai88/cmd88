@@ -4213,13 +4213,7 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
     <!-- ==================== TAB: HARGA AYDA ==================== -->
     <!-- ==================== MENU HARGA TERBENTUK (khusus HO) ==================== -->
         <!-- ==================== MOBIL BARU (NC) ==================== -->
-        <div id="tabInvUc" class="tab-content">
-      <div class="mb-nc-kosong">
-        <svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M3 13l2-5a2 2 0 0 1 1.9-1.4h10.2A2 2 0 0 1 19 8l2 5v4h-3M3 13v4h3"/><circle cx="7.5" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/></svg>
-        <h3>Used Car (UC)</h3>
-        <p>Menunggu data inventory.</p>
-      </div>
-    </div>
+        <div id="tabInvUc" class="tab-content"></div>
 
     <div id="tabInvUmc" class="tab-content">
       <div class="mb-nc-kosong">
@@ -4355,13 +4349,7 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
       </div>
     </div>
 
-    <div id="tabMobilBaru" class="tab-content">
-      <div class="mb-nc-kosong">
-        <svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M3 13l2-5a2 2 0 0 1 1.9-1.4h10.2A2 2 0 0 1 19 8l2 5v4h-3M3 13v4h3"/><circle cx="7.5" cy="17" r="1.8"/><circle cx="16.5" cy="17" r="1.8"/></svg>
-        <h3>Mobil Baru (NC)</h3>
-        <p>Menunggu data inventory.</p>
-      </div>
-    </div>
+    <div id="tabMobilBaru" class="tab-content"></div>
 
     <div id="tabHargaTerbentuk" class="tab-content">
       <style>
@@ -28143,6 +28131,271 @@ var DTREPORT = (function () {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pasang); else pasang();
 
   return { muat: muat, terapkan: terapkan, reset: reset, excel: excel, pdf: pdf, urut: urut, hal: hal, ukuran: ukuran, buka: buka, _S: S };
+})();
+</script>
+<style>
+#tabInvUc, #tabMobilBaru { --ucr-tx:#0f2540; --ucr-mut:#64748b; --ucr-line:#e3e8ef; --ucr-bg:#fff; --ucr-bg2:#eef3fa; }
+body.dark #tabInvUc, body.dark #tabMobilBaru { --ucr-tx:#e2e8f0; --ucr-mut:#94a3b8; --ucr-line:#22334f; --ucr-bg:#101c30; --ucr-bg2:#16263f; }
+body.cmd #tabInvUc, body.cmd #tabMobilBaru { --ucr-tx:#fbf3ea; --ucr-mut:#dcc7b5; --ucr-line:#45291f; --ucr-bg:#241713; --ucr-bg2:#2a1a15; }
+.ucr { color:var(--ucr-tx); }
+.ucr * { box-sizing:border-box; }
+.ucr-kepala { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; color:#fff; border-radius:14px; padding:18px; margin-bottom:16px; background:linear-gradient(105deg,#0f2540 0%,#1d3f6e 60%,#2563eb 100%); box-shadow:0 10px 26px rgba(15,37,64,.18); }
+.ucr-kepala h2 { margin:0; font-size:18px; letter-spacing:.5px; } .ucr-kepala p { margin:4px 0 0; font-size:12px; opacity:.85; }
+.ucr-pil { font-size:11.5px; font-weight:700; padding:5px 12px; border-radius:999px; background:rgba(255,255,255,.16); color:#fff; }
+.ucr-pil.ok { background:#16a34a; } .ucr-pil.err { background:#dc2626; }
+.ucr-status { font-size:12.5px; padding:10px 14px; border-radius:10px; margin-bottom:12px; background:var(--ucr-bg2); } .ucr-status.error { background:#fee2e2; color:#991b1b; }
+.ucr-sec { cursor:pointer; user-select:none; font-size:11.5px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; color:var(--ucr-mut); margin:18px 0 10px; }
+.ucr-sec::after { content:"Sembunyikan ▾"; margin-left:10px; padding:3px 10px; border-radius:999px; background:var(--ucr-bg2); font-size:10.5px; font-weight:700; letter-spacing:.2px; text-transform:none; vertical-align:middle; }
+.ucr-sec.ucr-tutup::after { content:"Tampilkan ▸"; background:#F0B429; color:#0f2540; }
+.ucr-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-bottom:16px; }
+.ucr-kpi { position:relative; overflow:hidden; background:var(--ucr-bg); border:1px solid var(--ucr-line); border-radius:14px; padding:14px 16px; border-left:4px solid var(--ucr-ac); }
+.ucr-lb { font-size:10.5px; font-weight:800; letter-spacing:.8px; color:var(--ucr-mut); } .ucr-vl { font-size:24px; font-weight:800; margin:4px 0 2px; } .ucr-sb { font-size:11px; color:var(--ucr-mut); }
+.ucr-card { background:var(--ucr-bg); border:1px solid var(--ucr-line); border-radius:14px; padding:14px 16px; margin-bottom:14px; }
+.ucr-card h3 { margin:0 0 10px; font-size:12.5px; letter-spacing:.4px; text-transform:uppercase; color:var(--ucr-mut); }
+.ucr-filter { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; }
+.ucr-field { min-width:150px; flex:1; } .ucr-field label { display:block; font-size:10.5px; font-weight:700; color:var(--ucr-mut); text-transform:uppercase; margin-bottom:4px; }
+.ucr-field select { width:100%; padding:8px 10px; border:1px solid var(--ucr-line); border-radius:10px; background:var(--ucr-bg2); color:var(--ucr-tx); font:inherit; font-size:13px; }
+.ucr-aksi { display:flex; gap:8px; } .ucr-aksi button, .ucr-pg button { border:1px solid var(--ucr-line); background:var(--ucr-bg2); color:var(--ucr-tx); border-radius:10px; padding:8px 14px; font-weight:700; font-size:12px; cursor:pointer; }
+.ucr-aksi button.pri { background:#F0B429; border-color:#F0B429; color:#0f2540; } .ucr-pg button[disabled] { opacity:.45; cursor:default; }
+.ucr-charts { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:14px; } .ucr-cv { position:relative; height:260px; }
+.ucr-tb { overflow:auto; max-height:520px; border:1px solid var(--ucr-line); border-radius:10px; }
+.ucr-tb table { border-collapse:collapse; width:100%; min-width:0; font-size:12px; }
+.ucr-tb th { position:sticky; top:0; background:#0f2540; color:#fff; padding:8px 8px; font-size:10.5px; letter-spacing:.3px; text-align:center; white-space:nowrap; cursor:pointer; }
+.ucr-tb td { padding:6px 8px; border-top:1px solid var(--ucr-line); white-space:nowrap; text-align:center; }
+.ucr-foot { display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; align-items:center; margin-top:10px; font-size:12px; color:var(--ucr-mut); }
+</style>
+<script>
+/* ==================== LAPORAN USED CAR (UC) & MOBIL BARU (NC) ====================
+   Sumber: sheet "UCNC" di spreadsheet DATA SETTT FUL (UC_SHEET_ID, dibaca lewat fetchSheetAman).
+   Kolom "NEW / USED": NEW -> tab Mobil Baru (NC), USED -> tab Used Car (UC). Namespace UCNCR supaya tidak bentrok. */
+var UCNCR = (function () {
+  'use strict';
+  var SHEET = 'UCNC', GID = 1793034902, RANGE_KOLOM = 'AZ', BARIS_MAKS = 6000, PAGE = 25;
+  var MODE = {
+    USED: { tab: 'tabInvUc', judul: 'Laporan Used Car (UC)', sub: 'Kontrak mobil bekas (kolom NEW / USED = USED)', pageTitle: 'Used Car (UC)' },
+    NEW:  { tab: 'tabMobilBaru', judul: 'Laporan Mobil Baru (NC)', sub: 'Kontrak mobil baru (kolom NEW / USED = NEW)', pageTitle: 'Mobil Baru (NC)' }
+  };
+  var S = { data: null, kolom: [], ix: {}, memuat: false, waktu: null, lain: 0 };
+  var V = { USED: { f: {}, urut: { k: null, a: 1 }, hal: 1 }, NEW: { f: {}, urut: { k: null, a: 1 }, hal: 1 } };
+  var chart = {}, HIDE = {};
+  try { HIDE = JSON.parse(localStorage.getItem('ucncHide') || '{}') || {}; } catch (e) { HIDE = {}; }
+  var BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  var BLN_PDK = { jan: 0, feb: 1, mar: 2, apr: 3, mei: 4, may: 4, jun: 5, jul: 6, agu: 7, agt: 7, aug: 7, sep: 8, okt: 9, oct: 9, nov: 10, des: 11, dec: 11 };
+  var WARNA = ['#2563eb', '#f0b429', '#16a34a', '#e2432c', '#8b5cf6', '#06b6d4', '#f97316', '#ec4899', '#14b8a6', '#64748b', '#84cc16', '#a855f7'];
+
+  function el(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function norm(t) { return String(t == null ? '' : t).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function nf(n) { return Math.round(n || 0).toLocaleString('id-ID'); }
+  function ymLabel(ym) { return /^\d{4}-\d{2}$/.test(ym) ? BLN[+ym.slice(5) - 1] + ' ' + ym.slice(0, 4) : (ym || '(tanpa tanggal)'); }
+  function ymPendek(ym) { return /^\d{4}-\d{2}$/.test(ym) ? BLN[+ym.slice(5) - 1].slice(0, 3) + ' ' + ym.slice(2, 4) : ym; }
+  function tglId(d) { return ('0' + d.getDate()).slice(-2) + ' ' + BLN[d.getMonth()].slice(0, 3) + ' ' + String(d.getFullYear()).slice(2); }
+  function parseTgl(v) {
+    if (v == null || v === '') return null;
+    var s = String(v).trim(), m = s.match(/^Date\((\d+),(\d+),(\d+)/);
+    if (m) return new Date(+m[1], +m[2], +m[3]);
+    m = s.match(/^(\d{1,2})[\/\-. ]([A-Za-z]{3,})[\/\-. ](\d{2,4})$/);
+    if (m) { var mo = BLN_PDK[m[2].slice(0, 3).toLowerCase()]; if (mo == null) return null; var y = +m[3]; if (y < 100) y += 2000; return new Date(y, mo, +m[1]); }
+    m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+    if (m) { var y2 = +m[3]; if (y2 < 100) y2 += 2000; return new Date(y2, +m[2] - 1, +m[1]); }
+    return null;
+  }
+  function kolomIdx(id) { var n = 0; for (var i = 0; i < id.length; i++) n = n * 26 + (id.charCodeAt(i) - 64); return n - 1; }
+
+  /* ---------- koneksi data ---------- */
+  function gviz(sel, range) {
+    var url = 'https://docs.google.com/spreadsheets/d/' + UC_SHEET_ID + '/gviz/tq?tqx=out:json&headers=0&' + sel + '&range=' + encodeURIComponent(range);
+    return fetchSheetAman(url).then(function (r) { return r.text(); }).then(function (t) {
+      var j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+      if (j.status === 'error' || !j.table) throw new Error((j.errors && j.errors[0] && (j.errors[0].detailed_message || j.errors[0].message)) || 'gviz error');
+      var pos = j.table.cols.map(function (c) { return c.id ? kolomIdx(c.id) : null; });
+      var mulai = kolomIdx(range.replace(/[0-9:].*$/, ''));
+      return j.table.rows.map(function (row) {
+        var out = [];
+        (row.c || []).forEach(function (c, i) {
+          var p = pos[i] == null ? mulai + i : pos[i], v = '';
+          if (c) v = (typeof c.v === 'number') ? c.v : (c.f != null ? c.f : (c.v == null ? '' : c.v));
+          out[p] = v;
+        });
+        return out;
+      });
+    });
+  }
+  function status(k, t) {
+    Object.keys(MODE).forEach(function (m) {
+      var e = el('ucr-status-' + m); if (e) { e.className = 'ucr-status ' + (k || ''); e.innerHTML = t || ''; e.style.display = (k === 'success' || !t) ? 'none' : ''; }
+      var p = el('ucr-konek-' + m); if (p) { p.className = 'ucr-pil ' + (k === 'success' ? 'ok' : k === 'error' ? 'err' : 'load'); p.textContent = k === 'success' ? 'Terhubung' : k === 'error' ? 'Gagal terhubung' : 'Memuat…'; }
+    });
+  }
+  function muat(paksa) {
+    if (S.data && !paksa) { renderAktif(); return; }
+    if (S.memuat) return;
+    S.memuat = true; status('loading', 'Memuat sheet UCNC&hellip;');
+    coba(['sheet=' + encodeURIComponent(SHEET), 'gid=' + GID], 0);
+  }
+  function coba(sels, i) {
+    if (i >= sels.length) { S.memuat = false; status('error', 'Sheet UCNC tidak terbaca. Pastikan sheet bernama &quot;UCNC&quot; ada di spreadsheet DATA SETTT FUL dan akses Apps Script (bacaSheetAman) berjalan.'); return; }
+    gviz(sels[i], 'A1:' + RANGE_KOLOM + '1').then(function (h) {
+      var kepala = h[0] || [];
+      if (!kepala.some(function (x) { return norm(x) === 'NEWUSED'; })) throw new Error('Header "NEW / USED" tidak ditemukan');
+      return gviz(sels[i], 'A2:' + RANGE_KOLOM + BARIS_MAKS).then(function (isi) { bangun(kepala, isi); S.memuat = false; });
+    }).catch(function (e) {
+      if (i + 1 < sels.length) { coba(sels, i + 1); return; }
+      S.memuat = false; status('error', 'Gagal membaca sheet UCNC: ' + esc(e && e.message ? e.message : e));
+    });
+  }
+
+  /* ---------- pemetaan header -> kolom ---------- */
+  function bangun(kepala, isi) {
+    var peta = { jenis: ['NEWUSED', 'NEWORUSED'], idpel: ['IDPEL'], kontrak: ['NOKONTRAK', 'KONTRAK'], cab: ['CABANG'], program: ['PROGRAMPEMBIAYAAN', 'ROGRAMPEMBIAYAAN', 'PROGRAM'], ca: ['NAMACA'],
+      jto: ['JTO'], bast: ['BAST'], asr: ['JENISASR', 'JENISASURANSI'], dklk: ['KETDKLK', 'DKLK'], nama: ['NAMA', 'NAMAKONSUMEN'], nik: ['NIK'] };
+    var ix = {}, kolom = [], c;
+    for (c = 0; c < kepala.length; c++) { var h = String(kepala[c] == null ? '' : kepala[c]).trim(); if (h) kolom.push({ i: c, h: h, n: norm(h) }); }
+    Object.keys(peta).forEach(function (k) { var f = kolom.filter(function (x) { return peta[k].indexOf(x.n) >= 0; })[0]; ix[k] = f ? f.i : -1; });
+    kolom.forEach(function (k) { k.tipe = (k.i === ix.jto || k.i === ix.bast) ? 'tgl' : 'txt'; k.sembunyi = (k.i === ix.nik); });
+    var data = [], lain = 0;
+    isi.forEach(function (row) {
+      row = row || [];
+      var g = function (k) { var v = ix[k] >= 0 ? row[ix[k]] : ''; v = v == null ? '' : v; return (typeof v === 'string' && /^#(N\/A|REF|VALUE|DIV|NAME)/i.test(v)) ? '' : v; };
+      var jn = String(g('jenis')).trim().toUpperCase(), kontrak = String(g('kontrak')).trim(), nama = String(g('nama')).trim();
+      if (!jn && !kontrak && !nama) return;
+      var jenis = /^(NEW|BARU)/.test(jn) ? 'NEW' : /^(USED|BEKAS)/.test(jn) ? 'USED' : '';
+      if (!jenis) { lain++; return; }
+      var d = parseTgl(g('bast')) || parseTgl(g('jto'));
+      var r = { jenis: jenis, cab: String(g('cab')).trim().toUpperCase() || '(KOSONG)', program: String(g('program')).trim().toUpperCase() || '(KOSONG)', asr: String(g('asr')).trim().toUpperCase() || '(KOSONG)',
+        dklk: String(g('dklk')).trim().toUpperCase() || '(KOSONG)', d: d, ym: d ? d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) : '' };
+      r.cari = '';
+      r.key = kolom.map(function (k) { var v = row[k.i]; if (k.tipe === 'tgl') { var t = parseTgl(v); return t ? t.getTime() : 0; } return String(v == null ? '' : v).toUpperCase(); });
+      r.tampil = kolom.map(function (k) { var v = row[k.i]; if (k.tipe === 'tgl') { var t = parseTgl(v); return t ? tglId(t) : String(v == null ? '' : v); } return String(v == null ? '' : v); });
+      data.push(r);
+    });
+    S.data = data; S.kolom = kolom; S.ix = ix; S.waktu = new Date(); S.lain = lain;
+    status('success', '');
+    Object.keys(MODE).forEach(function (m) { V[m].hal = 1; isiFilter(m); });
+    renderAktif();
+  }
+
+  /* ---------- kerangka tampilan ---------- */
+  function pasangUi(m) {
+    var tab = el(MODE[m].tab); if (!tab || tab._ucr) return; tab._ucr = 1;
+    var q = function (id) { return id + '-' + m; };
+    tab.innerHTML =
+      '<div class="ucr" data-mode="' + m + '">' +
+      '<div class="ucr-kepala"><div><h2>' + MODE[m].judul.toUpperCase() + '</h2><p>' + MODE[m].sub + ' &middot; sumber sheet UCNC</p></div><span class="ucr-pil load" id="' + q('ucr-konek') + '">Menunggu</span></div>' +
+      '<div class="ucr-status" id="' + q('ucr-status') + '"></div>' +
+      '<div class="ucr-sec" data-k="kpi">Ringkasan KPI</div><div class="ucr-grid" id="' + q('ucr-kpi') + '"></div>' +
+      '<div class="ucr-card"><div class="ucr-filter" id="' + q('ucr-filter') + '"></div></div>' +
+      '<div class="ucr-sec" data-k="grafik">Grafik Analisis</div>' +
+      '<div class="ucr-charts">' +
+      ['Kontrak per Cabang', 'Kontrak per Bulan (BAST)', 'Program Pembiayaan', 'Jenis Asuransi'].map(function (t, i) { return '<div class="ucr-card"><h3>' + t + '</h3><div class="ucr-cv"><canvas id="' + q('ucrC' + (i + 1)) + '"></canvas></div></div>'; }).join('') +
+      '</div>' +
+      '<div class="ucr-sec" data-k="detail">Detail Kontrak</div>' +
+      '<div class="ucr-card"><div class="ucr-tb"><table><thead id="' + q('ucr-thead') + '"></thead><tbody id="' + q('ucr-tbody') + '"></tbody></table></div><div class="ucr-foot" id="' + q('ucr-foot') + '"></div></div>' +
+      '</div>';
+    tab.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('.ucr-sec') : null;
+      if (t) { var k = m + ':' + t.getAttribute('data-k'); HIDE[k] = !HIDE[k]; try { localStorage.setItem('ucncHide', JSON.stringify(HIDE)); } catch (x) {} terapHide(); if (!HIDE[k] && t.getAttribute('data-k') === 'grafik') renderAktif(); }
+    });
+    terapHide();
+  }
+  function terapHide() {
+    Object.keys(MODE).forEach(function (m) {
+      var tab = el(MODE[m].tab); if (!tab) return;
+      Array.prototype.forEach.call(tab.querySelectorAll('.ucr-sec'), function (h) {
+        var tutup = !!HIDE[m + ':' + h.getAttribute('data-k')], n = h.nextElementSibling;
+        h.classList.toggle('ucr-tutup', tutup);
+        while (n && !n.classList.contains('ucr-sec')) { if (!n.classList.contains('ucr-kepala')) n.style.display = tutup ? 'none' : ''; n = n.nextElementSibling; if (n && n.classList.contains('ucr-card') && n.querySelector('.ucr-filter')) { n.style.display = ''; } }
+      });
+      var fl = tab.querySelector('.ucr-filter'); if (fl && fl.parentNode) fl.parentNode.style.display = '';
+    });
+  }
+
+  /* ---------- filter ---------- */
+  var DEFS = [['bulan', 'Bulan (BAST)', function (r) { return r.ym; }, function (v) { return ymLabel(v); }], ['cab', 'Cabang', function (r) { return r.cab; }], ['program', 'Program Pembiayaan', function (r) { return r.program; }],
+    ['dklk', 'DK / LK', function (r) { return r.dklk; }], ['asr', 'Jenis Asuransi', function (r) { return r.asr; }]];
+  function baris(m) { return S.data ? S.data.filter(function (r) { return r.jenis === m; }) : []; }
+  function isiFilter(m) {
+    var box = el('ucr-filter-' + m); if (!box) return;
+    var all = baris(m), f = V[m].f;
+    box.innerHTML = DEFS.map(function (d) {
+      var set = {}; all.forEach(function (r) { var v = d[2](r); if (v !== '') set[v] = 1; });
+      var ops = Object.keys(set).sort(function (a, b) { return d[0] === 'bulan' ? (a < b ? 1 : -1) : a.localeCompare(b); });
+      return '<div class="ucr-field"><label>' + d[1] + '</label><select data-f="' + d[0] + '"><option value="">Semua</option>' + ops.map(function (o) { return '<option value="' + esc(o) + '"' + (f[d[0]] === o ? ' selected' : '') + '>' + esc(d[3] ? d[3](o) : o) + '</option>'; }).join('') + '</select></div>';
+    }).join('') + '<div class="ucr-aksi"><button type="button" data-aksi="reset">Reset</button><button type="button" data-aksi="muat" class="pri">Muat Ulang Data</button></div>';
+    if (!box._ucr) {
+      box._ucr = 1;
+      box.addEventListener('change', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-f'); if (!k) return; V[m].f[k] = e.target.value; V[m].hal = 1; render(m); });
+      box.addEventListener('click', function (e) { var a = e.target.getAttribute && e.target.getAttribute('data-aksi'); if (a === 'reset') { V[m].f = {}; V[m].hal = 1; isiFilter(m); render(m); } else if (a === 'muat') muat(true); });
+    }
+  }
+  function terfilter(m) {
+    var f = V[m].f, rows = baris(m);
+    return rows.filter(function (r) { for (var i = 0; i < DEFS.length; i++) { var v = f[DEFS[i][0]]; if (v && DEFS[i][2](r) !== v) return false; } return true; });
+  }
+
+  /* ---------- render ---------- */
+  function hitung(rows, fn) { var o = {}; rows.forEach(function (r) { var k = fn(r); o[k] = (o[k] || 0) + 1; }); return Object.keys(o).map(function (k) { return { k: k, n: o[k] }; }); }
+  function kpi(m, rows) {
+    var dk = rows.filter(function (r) { return /DALAM/.test(r.dklk); }).length, lk = rows.filter(function (r) { return /LUAR/.test(r.dklk); }).length;
+    var k = [['TOTAL KONTRAK', nf(rows.length), 'jumlah kontrak pada filter aktif', '#2563eb'], ['DALAM KOTA', nf(dk), 'kontrak dengan ket. DALAM KOTA', '#16a34a'], ['LUAR KOTA', nf(lk), 'kontrak dengan ket. LUAR KOTA', '#f0b429']];
+    el('ucr-kpi-' + m).innerHTML = k.map(function (x) { return '<div class="ucr-kpi" style="--ucr-ac:' + x[3] + '"><div class="ucr-lb">' + x[0] + '</div><div class="ucr-vl">' + x[1] + '</div><div class="ucr-sb">' + x[2] + '</div></div>'; }).join('');
+  }
+  function buat(id, cfg) {
+    var cv = el(id); if (!cv || typeof Chart === 'undefined') return;
+    if (chart[id]) chart[id].destroy();
+    var gelap = document.body.classList.contains('dark') || document.body.classList.contains('cmd'), tx = gelap ? '#cbd5e1' : '#475569', gr = gelap ? 'rgba(148,163,184,.15)' : 'rgba(100,116,139,.15)';
+    cfg.options = cfg.options || {}; cfg.options.responsive = true; cfg.options.maintainAspectRatio = false;
+    cfg.options.plugins = cfg.options.plugins || {}; cfg.options.plugins.legend = cfg.options.plugins.legend || { labels: { color: tx, boxWidth: 12 } };
+    if (cfg.options.scales) Object.keys(cfg.options.scales).forEach(function (s) { var o = cfg.options.scales[s]; o.ticks = Object.assign({ color: tx, precision: 0 }, o.ticks || {}); o.grid = Object.assign({ color: gr }, o.grid || {}); });
+    chart[id] = new Chart(cv, cfg);
+  }
+  function grafik(m, rows) {
+    if (HIDE[m + ':grafik']) return;
+    var cab = hitung(rows, function (r) { return r.cab; }).sort(function (a, b) { return b.n - a.n; });
+    buat('ucrC1-' + m, { type: 'bar', data: { labels: cab.map(function (x) { return x.k; }), datasets: [{ label: 'Kontrak', data: cab.map(function (x) { return x.n; }), backgroundColor: '#2563eb', borderRadius: 4 }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true }, y: { grid: { display: false } } } } });
+    var bl = hitung(rows.filter(function (r) { return r.ym; }), function (r) { return r.ym; }).sort(function (a, b) { return a.k < b.k ? -1 : 1; });
+    buat('ucrC2-' + m, { type: 'bar', data: { labels: bl.map(function (x) { return ymPendek(x.k); }), datasets: [{ label: 'Kontrak', data: bl.map(function (x) { return x.n; }), backgroundColor: '#16a34a', borderRadius: 4 }] }, options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } } });
+    var pr = hitung(rows, function (r) { return r.program; }).sort(function (a, b) { return b.n - a.n; });
+    buat('ucrC3-' + m, { type: 'doughnut', data: { labels: pr.map(function (x) { return x.k; }), datasets: [{ data: pr.map(function (x) { return x.n; }), backgroundColor: WARNA, borderWidth: 0 }] }, options: { cutout: '58%', plugins: { legend: { position: 'right' } } } });
+    var as = hitung(rows, function (r) { return r.asr; }).sort(function (a, b) { return b.n - a.n; });
+    buat('ucrC4-' + m, { type: 'doughnut', data: { labels: as.map(function (x) { return x.k; }), datasets: [{ data: as.map(function (x) { return x.n; }), backgroundColor: WARNA.slice(2).concat(WARNA), borderWidth: 0 }] }, options: { cutout: '58%', plugins: { legend: { position: 'right' } } } });
+  }
+  function tabel(m, rows) {
+    var kol = S.kolom.map(function (k, i) { return { k: k, i: i }; }).filter(function (x) { return !x.k.sembunyi; }), u = V[m].urut;
+    var data = rows.slice();
+    if (u.k != null) data.sort(function (a, b) { var x = a.key[u.k], y = b.key[u.k]; return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'id', { numeric: true })) * u.a; });
+    var total = data.length, hal = Math.min(V[m].hal, Math.max(1, Math.ceil(total / PAGE))); V[m].hal = hal;
+    var mulai = (hal - 1) * PAGE, tampil = data.slice(mulai, mulai + PAGE);
+    el('ucr-thead-' + m).innerHTML = '<tr><th>NO</th>' + kol.map(function (x) { return '<th data-u="' + x.i + '">' + esc(x.k.h) + (u.k === x.i ? (u.a > 0 ? ' ▲' : ' ▼') : '') + '</th>'; }).join('') + '</tr>';
+    el('ucr-tbody-' + m).innerHTML = tampil.length ? tampil.map(function (r, n) { return '<tr><td>' + (mulai + n + 1) + '</td>' + kol.map(function (x) { return '<td>' + esc(r.tampil[x.i]) + '</td>'; }).join('') + '</tr>'; }).join('') : '<tr><td colspan="' + (kol.length + 1) + '" style="text-align:center;padding:18px;opacity:.7">Tidak ada data.</td></tr>';
+    var maks = Math.max(1, Math.ceil(total / PAGE));
+    el('ucr-foot-' + m).innerHTML = '<span>Total kontrak: <b>' + nf(total) + '</b></span><span class="ucr-pg"><button type="button" data-h="-1"' + (hal <= 1 ? ' disabled' : '') + '>&lsaquo; Sebelumnya</button> Hal ' + hal + ' / ' + maks + ' <button type="button" data-h="1"' + (hal >= maks ? ' disabled' : '') + '>Berikutnya &rsaquo;</button></span>';
+    var th = el('ucr-thead-' + m), ft = el('ucr-foot-' + m);
+    if (!th._ucr) { th._ucr = 1; th.addEventListener('click', function (e) { var i = e.target.getAttribute && e.target.getAttribute('data-u'); if (i == null) return; i = +i; V[m].urut = { k: i, a: (V[m].urut.k === i ? -V[m].urut.a : 1) }; render(m); }); }
+    if (!ft._ucr) { ft._ucr = 1; ft.addEventListener('click', function (e) { var h = e.target.getAttribute && e.target.getAttribute('data-h'); if (h) { V[m].hal += +h; render(m); } }); }
+  }
+  function render(m) {
+    if (!S.data || !el('ucr-kpi-' + m)) return;
+    var rows = terfilter(m); kpi(m, rows); grafik(m, rows); tabel(m, rows);
+  }
+  function renderAktif() { Object.keys(MODE).forEach(function (m) { var t = el(MODE[m].tab); if (t && t.classList.contains('active')) render(m); }); }
+
+  /* ---------- aktivasi tab ---------- */
+  function buka() {
+    if (!S.data) muat(false); else if (S.waktu && (Date.now() - S.waktu.getTime()) > 120000) muat(true); else renderAktif();
+  }
+  function pasang() {
+    Object.keys(MODE).forEach(function (m) {
+      var tab = el(MODE[m].tab); if (!tab) return;
+      pasangUi(m);
+      if (typeof JUDUL_TAB !== 'undefined') JUDUL_TAB[MODE[m].tab] = [MODE[m].pageTitle, MODE[m].sub];
+      new MutationObserver(function () { if (tab.classList.contains('active')) { if (!tab._akt) { tab._akt = 1; var pt = el('pageTitle'), ps = el('pageSub'); if (pt) pt.innerText = MODE[m].pageTitle; if (ps) ps.innerText = MODE[m].sub; buka(); } } else tab._akt = 0; }).observe(tab, { attributes: true, attributeFilter: ['class'] });
+      if (tab.classList.contains('active')) { tab._akt = 1; buka(); }
+    });
+    new MutationObserver(function () { if (S.data) renderAktif(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pasang); else pasang();
+  return { muat: muat, _S: S };
 })();
 </script>
 </body>
