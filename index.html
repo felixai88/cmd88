@@ -5518,7 +5518,7 @@ function ayPeta(ws) {
     kontrak: cari('NO KONTRAK'), nama: cari('NAMA KONSUMEN'), plat: cari('NOPOLISI', 'NO POLISI', 'NOPOL'), type: cari('TYPE'),
     kode: cari('KODE'), chasis: cari('CHASIS'), engine: cari('ENGINE'), tahun: cari('TAHUN'), warna: cari('WARNA'),
     tgl: cari('TGL TARIK', 'TANGGAL TARIK'), stnk: cari('STNK'), odo: cari('ODOMETER', 'ODO'), os: cari('O S', 'OS', 'OUTSTANDING'),
-    otr: cari('OTR BARU', 'OTR'), depresiasi: cari('DEPRESIASI'), kat: cari('KATEGORI')
+    otr: cari('OTR BARU', 'OTR'), pengajuan: cari('PENGAJUAN CABANG'), totalbiaya: (sub['TOTAL BIAYA'] || [])[0] || cari('TOTAL BIAYA ESTIMASI', 'TOTAL BIAYA'), depresiasi: cari('DEPRESIASI'), kat: cari('KATEGORI')
   };
   if (!p.kontrak || !p.plat) throw new Error('Kolom NO KONTRAK / NOPOLISI tidak ditemukan.');
   /* baris TOTAL = akhir data */
@@ -5556,7 +5556,7 @@ function ayBacaUnit(wb, namaFile) {
       warna: String(g('warna') == null ? '' : g('warna')).trim(), kode: String(g('kode') == null ? '' : g('kode')).trim(),
       chasis: String(g('chasis') == null ? '' : g('chasis')).trim(), engine: String(g('engine') == null ? '' : g('engine')).trim(),
       tanggal_tarik: ayTgl(g('tgl')), stnk: ayTgl(g('stnk')), odo: g('odo') == null ? '' : g('odo'),
-      os: ayAngka(g('os')), otr_baru: ayAngka(g('otr')), harga_tertinggi: ayAngka(ayVal(ws.getCell(r, p.tertinggi))),
+      os: ayAngka(g('os')), otr_baru: ayAngka(g('otr')), pengajuan: p.pengajuan ? ayAngka(g('pengajuan')) : null, total_biaya: p.totalbiaya ? ayAngka(g('totalbiaya')) : null, memo: ayNomorSurat(ws), harga_tertinggi: ayAngka(ayVal(ws.getCell(r, p.tertinggi))),
       harga_terendah: p.terendah ? ayAngka(ayVal(ws.getCell(r, p.terendah))) : null
     });
   }
