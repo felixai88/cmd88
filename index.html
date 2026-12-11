@@ -3225,6 +3225,120 @@ body.dark .ag-rinci-tutup, body.cmd .ag-rinci-tutup { background: #22334f; color
 .ag-alert-item[data-aksi]:hover, .ag-bucket:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(15,37,64,.12); }
 </style>
 
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style id="ayda-ui-v2">
+/* =========================================================================
+   AYDA UI v2 — Corporate Premium layer (PT Capella Multidana)
+   Additive only: no existing ID, class, function or selector is renamed.
+   Colour overrides apply to the default light theme; body.dark / body.cmd
+   keep their own palettes and only inherit spacing + typography.
+   ========================================================================= */
+:root{
+  --ay-navy:#0f2540; --ay-navy-2:#0b1d33; --ay-royal:#2557d6; --ay-royal-d:#1e47b3;
+  --ay-bg:#f4f6fa; --ay-card:#fff; --ay-line:#e3e8ef; --ay-tx:#0f2540; --ay-mut:#64748b;
+  --ay-ok:#15803d; --ay-ok-bg:#e8f6ee; --ay-warn:#b45309; --ay-warn-bg:#fdf1e3;
+  --ay-bad:#b91c1c; --ay-bad-bg:#fdeaea; --ay-info-bg:#e9effc;
+  --ay-r:12px; --ay-r-sm:8px;
+  --ay-font:"Plus Jakarta Sans","Inter","Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+}
+body{font-family:var(--ay-font);-webkit-font-smoothing:antialiased;line-height:1.45}
+button,input,select,textarea{font-family:inherit}
+:focus-visible{outline:2px solid var(--ay-royal);outline-offset:2px}
+
+/* ---------- Sidebar ---------- */
+body:not(.dark):not(.cmd) .sidebar{background:var(--ay-navy);border-right:1px solid rgba(255,255,255,.04)}
+.brand{padding:18px 18px 16px}
+.brand h1{font-size:14px;font-weight:700;letter-spacing:.2px}
+.side-nav{padding:12px 10px;gap:2px}
+.side-nav .tab-btn{padding:9px 12px;min-height:38px;border-radius:8px;font-size:12.5px;font-weight:600;color:#a9b7cb;transition:background .15s,color .15s}
+.side-nav .tab-btn svg{width:16px;height:16px;flex-basis:16px;opacity:.9}
+.side-nav .tab-btn:hover{background:rgba(255,255,255,.06);color:#fff}
+body:not(.dark):not(.cmd) .side-nav .tab-btn.active{background:var(--ay-royal);color:#fff;box-shadow:none;position:relative}
+body:not(.dark):not(.cmd) .side-nav .tab-btn.active::before{content:"";position:absolute;left:-10px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:#8fb0ff}
+.nav-grup-btn{font-weight:700;color:#d5deeb}
+.nav-grup-btn.induk-aktif{box-shadow:none;background:rgba(255,255,255,.07);color:#fff}
+.nav-grup-isi{margin:2px 0 6px 18px;padding-left:8px;border-left:1px solid rgba(255,255,255,.12);display:none;flex-direction:column;gap:2px}
+.nav-grup.buka .nav-grup-isi{display:flex}
+.nav-grup-isi .tab-btn{min-height:34px;padding:6px 10px}
+.nav-grup-isi .tab-btn span{font-size:12px;font-weight:600}
+
+/* ---------- Header ---------- */
+body:not(.dark):not(.cmd) .topbar{background:#fff;border-bottom:1px solid var(--ay-line);padding:14px 28px;box-shadow:0 1px 0 rgba(15,37,64,.03)}
+.topbar h1{font-size:18px;font-weight:700;letter-spacing:-.2px;color:var(--ay-tx)}
+.topbar p{font-size:12px;color:var(--ay-mut)}
+
+/* ---------- Surface + cards ---------- */
+body:not(.dark):not(.cmd){background:var(--ay-bg)}
+body:not(.dark):not(.cmd) .card{background:var(--ay-card);border:1px solid var(--ay-line);border-radius:var(--ay-r);padding:20px 22px;margin-bottom:18px;box-shadow:0 1px 2px rgba(15,37,64,.04)}
+.card h2,.card h3{color:var(--ay-tx);letter-spacing:-.15px}
+.card h2{font-size:16px;font-weight:700}
+
+/* ---------- Form controls ---------- */
+.tab-content input[type=text],.tab-content input[type=search],.tab-content input[type=number],.tab-content input[type=date],
+.tab-content input[type=password],.tab-content input:not([type]),.tab-content select,.tab-content textarea{
+  min-height:38px;border:1px solid #d3dbe6;border-radius:var(--ay-r-sm);padding:8px 11px;font-size:13px;color:var(--ay-tx);background:#fff;transition:border-color .15s,box-shadow .15s}
+.tab-content textarea{min-height:76px}
+.tab-content input:focus,.tab-content select:focus,.tab-content textarea:focus{outline:0;border-color:var(--ay-royal);box-shadow:0 0 0 3px rgba(37,87,214,.15)}
+.tab-content label{font-size:12px;font-weight:600;color:#3f5470}
+
+/* ---------- Tables ---------- */
+.tab-content table{border-collapse:separate;border-spacing:0;font-size:12.5px}
+.tab-content thead th{background:#f6f8fb;color:#4a5d78;font-weight:700;font-size:12px;text-align:left;padding:10px 12px;border-bottom:1px solid var(--ay-line);white-space:nowrap}
+.tab-content tbody td{padding:10px 12px;border-bottom:1px solid #eef2f7;vertical-align:middle}
+.tab-content tbody tr:hover td{background:#f8faff}
+
+/* ---------- Harga Terbentuk: tone down gradients ---------- */
+#tabHargaTerbentuk{--ht-pri:var(--ay-royal)}
+body:not(.dark):not(.cmd) #tabHargaTerbentuk .ht-nav button.on{background:var(--ay-royal);box-shadow:none;border-color:var(--ay-royal)}
+#tabHargaTerbentuk .ht-nav button{border-radius:8px;padding:8px 14px;font-weight:600}
+
+/* ---------- BAST Gudang ---------- */
+.bg-kartu .bg-kepala{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.bg-kartu .bg-kepala p{margin:4px 0 0;color:var(--ay-mut);font-size:12.5px}
+.bg-kartu .bg-buka{border:1px solid var(--ay-line);border-radius:8px;padding:8px 14px;font-size:12.5px;font-weight:600;color:var(--ay-royal);text-decoration:none;background:#fff}
+.bg-kartu .bg-buka:hover{background:var(--ay-info-bg)}
+.bg-kartu .bg-bingkai{border:1px solid var(--ay-line);border-radius:var(--ay-r);overflow:hidden;background:#fff}
+
+/* ---------- Badges + buttons used by the bridge ---------- */
+.ay-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.ay-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.ay-badge.belum{background:var(--ay-warn-bg);color:var(--ay-warn)}
+.ay-badge.proses{background:var(--ay-info-bg);color:var(--ay-royal-d)}
+.ay-badge.sudah{background:var(--ay-ok-bg);color:var(--ay-ok)}
+.ay-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:7px 14px;border-radius:8px;border:1px solid transparent;font-size:12.5px;font-weight:700;cursor:pointer;transition:background .15s}
+.ay-btn.pri{background:var(--ay-royal);color:#fff}.ay-btn.pri:hover{background:var(--ay-royal-d)}
+.ay-btn.sec{background:#fff;color:var(--ay-tx);border-color:#d3dbe6}.ay-btn.sec:hover{background:#f4f7fb}
+.ay-btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* ---------- Bridge panel ---------- */
+#aydaBastPanel .ay-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+#aydaBastPanel .ay-head h2{margin:0}
+#aydaBastPanel .ay-head p{margin:4px 0 0;color:var(--ay-mut);font-size:12.5px;max-width:62ch}
+#aydaBastPanel .ay-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+#aydaBastPanel .ay-tile{border:1px solid var(--ay-line);border-radius:10px;padding:12px 14px;background:#fbfcfe}
+#aydaBastPanel .ay-tile b{display:block;font-size:22px;font-weight:700;letter-spacing:-.4px}
+#aydaBastPanel .ay-tile span{font-size:12px;color:var(--ay-mut)}
+#aydaBastPanel .ay-tile.belum b{color:var(--ay-warn)}#aydaBastPanel .ay-tile.sudah b{color:var(--ay-ok)}
+#aydaBastPanel .ay-tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+#aydaBastPanel .ay-tools input{flex:1 1 220px}#aydaBastPanel .ay-tools select{flex:0 1 180px}
+#aydaBastPanel .ay-scroll{overflow-x:auto;border:1px solid var(--ay-line);border-radius:10px;max-height:420px;overflow-y:auto}
+#aydaBastPanel .ay-scroll table{width:100%;min-width:720px}
+#aydaBastPanel .ay-scroll thead th{position:sticky;top:0;z-index:1}
+#aydaBastPanel .ay-msg{font-size:12.5px;color:var(--ay-mut);padding:14px;text-align:center}
+#aydaBastPanel .ay-msg.err{color:var(--ay-bad)}
+
+/* ---------- Toast ---------- */
+#aydaToast{position:fixed;right:20px;bottom:20px;z-index:10000;display:flex;flex-direction:column;gap:8px;max-width:min(380px,calc(100vw - 32px))}
+#aydaToast div{padding:11px 14px;border-radius:10px;background:var(--ay-navy);color:#fff;font-size:12.5px;font-weight:600;box-shadow:0 10px 30px rgba(15,37,64,.25)}
+#aydaToast div.ok{background:var(--ay-ok)}#aydaToast div.err{background:var(--ay-bad)}
+
+@media (max-width:760px){
+  #aydaBastPanel .ay-sum{grid-template-columns:1fr}
+  body:not(.dark):not(.cmd) .card{padding:15px 14px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+</style>
 </head>
 
 <body>
@@ -28448,6 +28562,155 @@ var UCNCR = (function () {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pasang); else pasang();
   return { muat: muat, _S: S };
 })();
+</script>
+<script id="ayda-bast-ht-bridge">
+/* =========================================================================
+   AYDA bridge — BAST Gudang -> Harga Terbentuk
+   Additive module. Reads the SAME sources the app already uses:
+     fetchKelengkapanEstimasi  (rows of DATA BAST AYDA, keyed by "baris")
+     fetchPengajuanHarga       (pengajuan status per "baris")
+     htDaftar                  (records already saved in Harga Terbentuk)
+   Nothing is written. "Pengajuan" hands the unit to the existing Harga
+   Terbentuk flow by filling #htCari (the field htCariUnit already watches).
+   ========================================================================= */
+(function () {
+  'use strict';
+  var TAB_ID = 'tabHargaTerbentuk', STALE_MS = 60000;
+  var rows = [], loaded = 0, loading = false, dupCount = 0;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function norm(s) { return String(s == null ? '' : s).replace(/[\s\-]+/g, '').toUpperCase(); }
+
+  function call(fn, arg) {
+    return new Promise(function (ok, no) {
+      var r = window.google && google.script && google.script.run;
+      if (!r || typeof r[fn] !== 'function') { no(new Error('Fungsi ' + fn + '() belum tersedia di server.')); return; }
+      var h = r.withSuccessHandler(ok).withFailureHandler(function (e) { no(new Error(e && e.message ? e.message : String(e))); });
+      if (arg === undefined) h[fn](); else h[fn](arg);
+    });
+  }
+
+  function toast(teks, jenis) {
+    var box = $('aydaToast');
+    if (!box) { box = document.createElement('div'); box.id = 'aydaToast'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
+    var t = document.createElement('div'); if (jenis) t.className = jenis; t.textContent = teks; box.appendChild(t);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 4200);
+  }
+
+  /* identity: plat -> kontrak -> baris. One unit = one key, so no duplicates */
+  function kunci(r) { return norm(r.plat || r.nopol) || norm(r.kontrak) || ('B' + r.baris); }
+
+  function buildPanel() {
+    if ($('aydaBastPanel')) return $('aydaBastPanel');
+    var nav = $('htNav'); if (!nav || !nav.parentNode) return null;
+    var p = document.createElement('div'); p.id = 'aydaBastPanel'; p.className = 'card';
+    p.innerHTML =
+      '<div class="ay-head"><div><h2>Unit dari BAST Gudang</h2>' +
+      '<p>Unit yang disimpan di BAST Gudang muncul di sini otomatis dengan status Belum diajukan. Tekan Pengajuan untuk melanjutkan di Taksir Unit.</p></div>' +
+      '<button type="button" class="ay-btn sec" id="aydaMuat">Muat ulang</button></div>' +
+      '<div class="ay-sum"><div class="ay-tile"><b id="aydaTotal">0</b><span>Unit dari BAST</span></div>' +
+      '<div class="ay-tile belum"><b id="aydaBelum">0</b><span>Belum diajukan</span></div>' +
+      '<div class="ay-tile sudah"><b id="aydaSudah">0</b><span>Sudah diajukan</span></div></div>' +
+      '<div class="ay-tools"><input id="aydaCari" type="search" placeholder="Cari plat, kontrak, nama, atau tipe" aria-label="Cari unit">' +
+      '<select id="aydaCab" aria-label="Filter cabang"><option value="">Semua cabang</option></select>' +
+      '<select id="aydaStat" aria-label="Filter status"><option value="">Semua status</option><option value="belum">Belum diajukan</option><option value="proses">Sedang pengajuan</option><option value="sudah">Sudah diajukan</option></select></div>' +
+      '<div class="ay-scroll"><table><thead><tr><th>Plat</th><th>Tipe</th><th>Cabang</th><th>Kontrak</th><th>Nama</th><th>Status</th><th></th></tr></thead><tbody id="aydaBody"></tbody></table></div>';
+    nav.parentNode.insertBefore(p, nav);
+    $('aydaMuat').onclick = function () { muat(true); };
+    $('aydaCari').addEventListener('input', gambar);
+    $('aydaCab').addEventListener('change', gambar);
+    $('aydaStat').addEventListener('change', gambar);
+    $('aydaBody').addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-k]'); if (!b) return;
+      var u = rows.filter(function (x) { return x._k === b.getAttribute('data-k'); })[0]; if (u) ajukan(u);
+    });
+    return p;
+  }
+
+  function pesan(teks, err) {
+    var b = $('aydaBody'); if (!b) return;
+    b.innerHTML = '<tr><td colspan="7"><div class="ay-msg' + (err ? ' err' : '') + '">' + esc(teks) + '</div></td></tr>';
+  }
+
+  function muat(paksa) {
+    if (loading) return;
+    if (!paksa && loaded && Date.now() - loaded < STALE_MS) return;
+    if (!buildPanel()) return;
+    loading = true; pesan('Mengambil data BAST Gudang…'); $('aydaMuat').disabled = true;
+    var bast, peta = {}, htSet = {};
+    call('fetchKelengkapanEstimasi').then(function (res) {
+      bast = (res && res.rows) || [];
+      if (typeof lingkupSaring === 'function') bast = lingkupSaring(bast);   /* same role scope as Kelengkapan */
+      return call('fetchPengajuanHarga').then(function (pj) { ((pj && pj.rows) || []).forEach(function (p) { peta[p.baris] = p; }); }, function () {});
+    }).then(function () {
+      return call('htDaftar').then(function (d) {
+        (d || []).forEach(function (x) { var a = norm(x.NOPOL), k = norm(x.NO_KONTRAK); if (a) htSet[a] = 1; if (k) htSet[k] = 1; });
+      }, function () {});
+    }).then(function () {
+      var seen = {}; dupCount = 0;
+      bast.sort(function (a, b) { return (+b.baris || 0) - (+a.baris || 0); });   /* newest row wins */
+      rows = bast.filter(function (r) {
+        var k = kunci(r); if (seen[k]) { dupCount++; return false; } seen[k] = 1; r._k = k; return true;
+      }).map(function (r) {
+        var p = peta[r.baris] || {}, st = String(p.status || '').toUpperCase();
+        r._st = st ? (/SEDANG|PROSES/.test(st) ? 'proses' : 'sudah') : ((htSet[norm(r.plat || r.nopol)] || htSet[norm(r.kontrak)]) ? 'sudah' : 'belum');
+        return r;
+      });
+      loaded = Date.now(); isiCabang(); gambar();
+    }).catch(function (e) { pesan('Gagal mengambil data: ' + e.message, true); })
+      .then(function () { loading = false; var m = $('aydaMuat'); if (m) m.disabled = false; });
+  }
+
+  function isiCabang() {
+    var s = $('aydaCab'), cur = s.value, set = {};
+    rows.forEach(function (r) { if (r.cabang) set[r.cabang] = 1; });
+    s.innerHTML = '<option value="">Semua cabang</option>' + Object.keys(set).sort().map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
+    s.value = cur;
+  }
+
+  var LABEL = { belum: 'Belum diajukan', proses: 'Sedang pengajuan', sudah: 'Sudah diajukan' };
+  function gambar() {
+    var q = norm($('aydaCari').value), cab = $('aydaCab').value, st = $('aydaStat').value;
+    var n = { belum: 0, proses: 0, sudah: 0 };
+    rows.forEach(function (r) { n[r._st]++; });
+    $('aydaTotal').textContent = rows.length; $('aydaBelum').textContent = n.belum; $('aydaSudah').textContent = n.sudah + n.proses;
+    var list = rows.filter(function (r) {
+      if (cab && r.cabang !== cab) return false;
+      if (st && r._st !== st) return false;
+      return !q || norm([r.plat, r.nopol, r.kontrak, r.nama, r.tipe, r.cabang].join(' ')).indexOf(q) >= 0;
+    });
+    if (!list.length) { pesan(rows.length ? 'Tidak ada unit yang cocok dengan filter.' : 'Belum ada unit di BAST Gudang.'); return; }
+    $('aydaBody').innerHTML = list.map(function (r) {
+      var bisa = r._st === 'belum';
+      return '<tr><td><b>' + esc(r.plat || r.nopol || '-') + '</b></td><td>' + esc(r.tipe) + '</td><td>' + esc(r.cabang) + '</td><td>' + esc(r.kontrak) + '</td><td>' + esc(r.nama) +
+        '</td><td><span class="ay-badge ' + r._st + '">' + LABEL[r._st] + '</span></td><td style="text-align:right">' +
+        '<button type="button" class="ay-btn ' + (bisa ? 'pri' : 'sec') + '" data-k="' + esc(r._k) + '">Pengajuan</button></td></tr>';
+    }).join('');
+  }
+
+  /* hand-off to the existing flow: #htCari is watched by htCariUnit */
+  function ajukan(u) {
+    var cari = u.plat || u.nopol || u.kontrak, inp = $('htCari'), tab = document.querySelector('#htNav button[data-p="htPTaksir"]');
+    if (!inp || !tab || !cari) { toast('Form Taksir Unit tidak ditemukan.', 'err'); return; }
+    tab.click(); inp.value = cari;
+    inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
+    var pane = $('htPTaksir'); if (pane && pane.scrollIntoView) pane.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toast('Unit ' + cari + ' dimuat di Taksir Unit. Lanjutkan penaksiran lalu ajukan.', 'ok');
+  }
+
+  /* refresh whenever the tab is opened — no change to switchTab needed */
+  function pasang() {
+    var tab = $(TAB_ID); if (!tab) return;
+    var cek = function () { if (tab.classList.contains('active')) muat(false); };
+    new MutationObserver(cek).observe(tab, { attributes: true, attributeFilter: ['class'] });
+    cek();
+  }
+  try {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pasang); else pasang();
+  } catch (e) { if (window.console) console.warn('[AYDA bridge]', e); }
+})();
+
 </script>
 </body>
 </html>
