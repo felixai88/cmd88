@@ -28689,6 +28689,35 @@ var UCNCR = (function () {
     }).join('');
   }
 
+  /* ---- foto BAST: ambil PDF BAST dari Drive, keluarkan foto JPEG di dalamnya ---- */
+  function b64Bytes(b64) { var t = atob(b64), n = t.length, a = new Uint8Array(n); for (var i = 0; i < n; i++) a[i] = t.charCodeAt(i); return a; }
+  function ambilFotoBast(url) {
+    return call('ambilBerkasDrive', url).then(function (res) {
+      if (!res || !res.ok) throw new Error((res && res.error) || 'BAST gagal diambil dari Drive');
+      var mime = String(res.mime || ''), bytes = b64Bytes(res.base64);
+      if (mime.indexOf('image/') === 0) return [new File([bytes], 'bast-foto-1.jpg', { type: mime })];
+      if (typeof PDFLib === 'undefined') throw new Error('Pustaka pdf-lib belum termuat');
+      return PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true }).then(function (doc) {
+        var out = [], seen = {}, N = PDFLib.PDFName;
+        doc.context.enumerateIndirectObjects().forEach(function (pair) {
+          var o = pair[1]; if (!(o instanceof PDFLib.PDFRawStream)) return;
+          var d = o.dict, sub = d.get(N.of('Subtype')), f = d.get(N.of('Filter'));
+          if (!sub || String(sub) !== '/Image' || !f || !/DCTDecode/.test(String(f)) || /Flate/.test(String(f))) return;
+          var w = d.get(N.of('Width')), h = d.get(N.of('Height'));
+          if (w && h && (+String(w) < 300 || +String(h) < 300)) return;          /* lewati logo / ikon kecil */
+          var ukuran = o.contents.length; if (seen[ukuran]) return; seen[ukuran] = 1;
+          if (out.length < 12) out.push(new File([o.contents], 'bast-foto-' + (out.length + 1) + '.jpg', { type: 'image/jpeg' }));
+        });
+        return out;
+      });
+    });
+  }
+  function masukkanFoto(files) {
+    var inp = $('htFile'); if (!inp || !files.length || typeof DataTransfer === 'undefined') return false;
+    var dt = new DataTransfer(); files.forEach(function (f) { dt.items.add(f); });
+    inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true })); return true;   /* pakai penerima foto bawaan Harga Terbentuk */
+  }
+
   /* hand-off to the existing flow: #htCari is watched by htCariUnit */
   function ajukan(u) {
     var cari = u.plat || u.nopol || u.kontrak, inp = $('htCari'), tab = document.querySelector('#htNav button[data-p="htPTaksir"]');
@@ -28696,7 +28725,14 @@ var UCNCR = (function () {
     tab.click(); inp.value = cari;
     inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
     var pane = $('htPTaksir'); if (pane && pane.scrollIntoView) pane.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    toast('Unit ' + cari + ' dimuat di Taksir Unit. Lanjutkan penaksiran lalu ajukan.', 'ok');
+    if (!u.bast) { toast('Unit ' + cari + ' dimuat. BAST unit ini tidak punya link PDF, unggah foto manual.', 'err'); return; }
+    toast('Unit ' + cari + ' dimuat. Mengambil foto dari BAST…');
+    ambilFotoBast(u.bast).then(function (files) {
+      var kond = $('htKondisi'), uraian = u.kondisi || u.kerusakan || u.keterangan;
+      if (kond && !kond.value && uraian) kond.value = uraian;                 /* hanya bila masih kosong */
+      if (!files.length) { toast('PDF BAST tidak berisi foto JPEG yang bisa dibaca. Unggah foto manual.', 'err'); return; }
+      if (masukkanFoto(files)) toast(files.length + ' foto BAST dimuat. Tekan Taksir AI untuk menilai kerusakan.', 'ok');
+    }).catch(function (e) { toast('Foto BAST gagal dimuat: ' + e.message, 'err'); });
   }
 
   /* refresh whenever the tab is opened — no change to switchTab needed */
