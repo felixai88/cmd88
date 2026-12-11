@@ -5836,21 +5836,28 @@ function ayJadikanCabang(wb, namaFile) {
       </style>
       <div class="lp-card">
         <h3>1. Template PowerPoint</h3>
-        <p class="lp-ket">Unggah sekali. Template disimpan di browser ini, jadi bulan depan cukup unggah Excel. Hanya tabel komposisi per wilayah/cabang (R4 dan R2) yang diisi; slide lain dibiarkan. PERIODE 2024/2025 dan STOK READY dibiarkan seperti isi template, dan STOK READY untuk bulan baru dikosongkan.</p>
         <div class="lp-drop" id="lpDropPpt">Klik atau seret file template .pptx</div>
         <input type="file" id="lpFilePpt" accept=".pptx" hidden>
         <div class="lp-st" id="lpStPpt"></div>
       </div>
       <div class="lp-card">
+        <h3>Template PowerPoint Cabang</h3>
+        <div class="lp-drop" id="lpDropCab">Klik atau seret file template cabang .pptx (misalnya PPT Pekanbaru)</div>
+        <input type="file" id="lpFileCab" accept=".pptx" hidden>
+        <div class="lp-st" id="lpStCab"></div>
+        <div class="lp-row">
+          <button class="lp-btn" id="lpProsesCab" disabled>Buat PPT semua cabang (ZIP)</button>
+        </div>
+        <div class="lp-st" id="lpStCabProses"></div>
+      </div>
+      <div class="lp-card">
         <h3>2. Excel Data Penjualan Closing</h3>
-        <p class="lp-ket">Sumber isi tabel PPT (sheet MBL (R4) dan MTR (R2)): angka per cabang termasuk STOK READY, PERIODE 2024/2025, TOTAL dan RATA2. Bulan laporan dibaca dari sel BULAN di file ini.</p>
         <div class="lp-drop" id="lpDropCl">Klik atau seret file Data Penjualan Closing (.xlsx)</div>
         <input type="file" id="lpFileCl" accept=".xlsx,.xlsm" hidden>
         <div class="lp-st" id="lpStCl"></div>
       </div>
       <div class="lp-card">
         <h3>3. Excel Format Lap Meeting AYDA (opsional, untuk pengecekan)</h3>
-        <p class="lp-ket">Dipakai untuk mencocokkan stok awal, tarik, tebus, stok akhir, dan O/S dengan file closing. Selisihnya ditampilkan sebagai peringatan; isi PPT tetap dari file closing.</p>
         <div class="lp-drop" id="lpDropXls">Klik atau seret file Format Lap Meeting AYDA (.xlsx)</div>
         <input type="file" id="lpFileXls" accept=".xlsx,.xlsm" hidden>
         <div class="lp-st" id="lpStXls"></div>
@@ -6318,6 +6325,7 @@ function prosesSeri(ser,wbs,XLSX,opt,lap){
   var months=[];
   if(opt.mode==='asis'){for(var k=0;k<n;k++)months.push(tambahBulan(first,k));}
   else if(false){}
+  else if(opt.ytd){var n9=(first.m===1)?lap.bulan:n;var st9=tambahBulan(tgt,-(n9-1));for(var k9=0;k9<n9;k9++)months.push(tambahBulan(st9,k9));}
   else{var nU=(first.m!==1&&lap.nChart>0&&lap.nChart<n)?lap.nChart:n;if(nU>6||first.m===1)nU=6;var st=tambahBulan(tgt,-(nU-1));for(var k3=0;k3<nU;k3++)months.push(tambahBulan(st,k3));}
   /* baris awal: cari serial pertama lama di kolom kategori */
   var baris=null;if(!blk)for(var r=Math.max(1,cr.r1-4);r<=cr.r2+4;r++){if(cell(wc,r,cr.c1,XLSX)===ser0[0]){baris=r;break;}}
@@ -6410,7 +6418,7 @@ async function perbaruiPersenKategori(zip){
   var x=await zip.file(slides[i]).async('string');var frames=[];
   var gf=x.match(/<p:graphicFrame>[\s\S]*?<\/p:graphicFrame>/g)||[];
   for(var g=0;g<gf.length;g++){var rid=/<c:chart [^>]*r:id="(rId\d+)"/.exec(gf[g]);var xf=/<p:xfrm><a:off x="(-?\d+)" y="(-?\d+)"\/><a:ext cx="(\d+)" cy="(\d+)"/.exec(gf[g]);if(!rid||!xf||!map[rid[1]])continue;
-   var cx=await zip.file(map[rid[1]]).async('string');if(!/Kategori(?: R4)?'!\$B\$3/.test(unesc(cx)))continue;
+   var cx=await zip.file(map[rid[1]]).async('string');if(!/Kategori(?: R[24])?'!\$B\$3/i.test(unesc(cx)))continue;
    var sers=cx.match(/<c:ser>[\s\S]*?<\/c:ser>/g)||[];if(sers.length<4)continue;
    var cats=[];var cc=/<c:cat>([\s\S]*?)<\/c:cat>/.exec(sers[0]);if(!cc)continue;var ca=ambilCache(cc[1],'str');var n=0;Object.keys(ca.pts).forEach(function(k){n=Math.max(n,+k+1);});
    var vL=ambilCache(/<c:val>([\s\S]*?)<\/c:val>/.exec(sers[1])[1],'num').pts,vR=ambilCache(/<c:val>([\s\S]*?)<\/c:val>/.exec(sers[3])[1],'num').pts;
@@ -6494,9 +6502,13 @@ async function perbaruiGrafik(JSZip,zip,XLSX,buf,opt){
  var need={};
  for(var i=0;i<files.length;i++){var x=await zip.file(files[i]).async('string');namaSheetChart(x).forEach(function(s){need[s]=1;});}
  var w0=XLSX.read(buf,{type:'array',bookSheets:true});var pakai=[];var wbs={};var hilang=[];
- Object.keys(need).forEach(function(s){var f=w0.SheetNames.filter(function(n){return norm(n).toLowerCase()===s.toLowerCase();})[0];if(f)pakai.push(f);else hilang.push(s);});
- var wb=XLSX.read(buf,{type:'array',sheets:pakai});
- pakai.forEach(function(n){wbs[norm(n).toLowerCase()]=wb.Sheets[n];});
+ var ALIAS_SHEET={'stock perjenis r2':'Stock Perjenis','tipe per cabang perthn tarik r2':'Tipe Per Cabang Per Tahun Tarik','tipe per cabang all r2':'Tipe Per Cabang All','stock per tahun tarik r2':'Stock Per Tahun Tarik','trend penjualan per porsi r2':'Trend Penjualan per Porsi','trend rasio vs piutang r2':'Trend Rasio vs Piutang','trend penjualan perthn tarik r2':'Trend Penjualan PerTahun Tarik','trend rasio stok awal r2':'Trend Rasio Stok Awal','kategori r2':'Kategori','trend stock pertahun tarik r2':'Trend Stock PerTahun Tarik'};
+ var aliasPakai={};
+ Object.keys(need).forEach(function(s){var f=w0.SheetNames.filter(function(n){return norm(n).toLowerCase()===s.toLowerCase();})[0];if(!f&&opt.cabang&&ALIAS_SHEET[s.toLowerCase()]){var f2=w0.SheetNames.filter(function(n){return norm(n).toLowerCase()===ALIAS_SHEET[s.toLowerCase()].toLowerCase();})[0];if(f2){f=f2;aliasPakai[s.toLowerCase()]=norm(f2).toLowerCase();}}if(f){if(pakai.indexOf(f)<0)pakai.push(f);}else hilang.push(s);});
+ var cs=opt.cacheSheets||null;var pm=cs?pakai.filter(function(n){return !cs[norm(n).toLowerCase()];}):pakai;
+ if(pm.length){var wb=XLSX.read(buf,{type:'array',sheets:pm});pm.forEach(function(n){var o=wb.Sheets[n];if(cs)cs[norm(n).toLowerCase()]=o;wbs[norm(n).toLowerCase()]=o;});}
+ if(cs)pakai.forEach(function(n){wbs[norm(n).toLowerCase()]=cs[norm(n).toLowerCase()];});
+ Object.keys(aliasPakai).forEach(function(k){wbs[k]=wbs[aliasPakai[k]];});
  var peta={};
  var sl=Object.keys(zip.files).filter(function(n){return /^ppt\/slides\/_rels\/slide\d+\.xml\.rels$/.test(n);});
  for(var si=0;si<sl.length;si++){var rx=await zip.file(sl[si]).async('string');var cs=(rx.match(/charts\/chart\d+\.xml/g)||[]).map(function(c){return 'ppt/'+c;});var pakaiDatun=false;
@@ -6513,7 +6525,7 @@ async function perbaruiGrafik(JSZip,zip,XLSX,buf,opt){
   var cx=await zip.file(files[k]).async('string');var tot={cs:0,cb:0};var cat=[];
   var pt=pieTotal(cx,wbs,XLSX,lap);if(pt){zip.file(files[k],pt.xml);ringkas.pieTotal=ringkas.pieTotal||{};ringkas.pieTotal[pt.jenis]=pt.vals;ringkas.chart++;continue;}
   var relo=relokasiLabel(cx,wbs,XLSX);if(relo.ok&&relo.geser){cx=relo.xml;ringkas.catatan.push(files[k]+': tabel digeser '+relo.geser+' baris (dicari lewat label)');}
-  var dataSeri=[];var sumOld=null,sumNew=null;lap.nChart=0;lap.catBlok=[];lap.titulo=judulChart(cx)||judulPasang[files[k]]||'';opt.fmtJuta=(/formatCode="([^"]*#,##0,,[^"]*)"/.exec(cx)||[])[1]||'';if(opt.fmtJuta)opt.fmtJuta=unesc(opt.fmtJuta);lap.swap=!!peta[files[k]];(cx.match(/<c:ser>[\s\S]*?<\/c:ser>/g)||[]).forEach(function(se){var vb=/<c:val>([\s\S]*?)<\/c:val>/.exec(se);if(!vb)return;var pc=ambilCache(vb[1],'num');var li=-1;Object.keys(pc.pts).forEach(function(i){if(+i>li)li=+i;});if(li+1>lap.nChart)lap.nChart=li+1;});var baru=cx.replace(/<c:ser>[\s\S]*?<\/c:ser>/g,function(ser){var r=prosesSeri(ser,wbs,XLSX,opt,lap);if(r.dat)dataSeri.push(r.dat);if(r.dat2&&/<c:barChart>/.test(cx)&&/<c:grouping val="stacked"/.test(cx)){sumOld=sumOld||[];sumNew=sumNew||[];r.dat2.neu.forEach(function(v,i){sumNew[i]=(sumNew[i]||0)+(typeof v==='number'?v:0);});r.dat2.old.forEach(function(v,i){sumOld[i]=(sumOld[i]||0)+(typeof v==='number'?v:0);});}ringkas.seri++;tot.cs+=r.cekSel;tot.cb+=r.cekBeda;r.catatan.forEach(function(c){cat.push(c);});return r.xml;});
+  var dataSeri=[];var sumOld=null,sumNew=null;lap.nChart=0;lap.catBlok=[];lap.titulo=opt.cabang||judulChart(cx)||judulPasang[files[k]]||'';opt.fmtJuta=(/formatCode="([^"]*#,##0,,[^"]*)"/.exec(cx)||[])[1]||'';if(opt.fmtJuta)opt.fmtJuta=unesc(opt.fmtJuta);lap.swap=!!peta[files[k]];(cx.match(/<c:ser>[\s\S]*?<\/c:ser>/g)||[]).forEach(function(se){var vb=/<c:val>([\s\S]*?)<\/c:val>/.exec(se);if(!vb)return;var pc=ambilCache(vb[1],'num');var li=-1;Object.keys(pc.pts).forEach(function(i){if(+i>li)li=+i;});if(li+1>lap.nChart)lap.nChart=li+1;});var baru=cx.replace(/<c:ser>[\s\S]*?<\/c:ser>/g,function(ser){var r=prosesSeri(ser,wbs,XLSX,opt,lap);if(r.dat)dataSeri.push(r.dat);if(r.dat2&&/<c:barChart>/.test(cx)&&/<c:grouping val="stacked"/.test(cx)){sumOld=sumOld||[];sumNew=sumNew||[];r.dat2.neu.forEach(function(v,i){sumNew[i]=(sumNew[i]||0)+(typeof v==='number'?v:0);});r.dat2.old.forEach(function(v,i){sumOld[i]=(sumOld[i]||0)+(typeof v==='number'?v:0);});}ringkas.seri++;tot.cs+=r.cekSel;tot.cb+=r.cekBeda;r.catatan.forEach(function(c){cat.push(c);});return r.xml;});
   if(opt.mode!=='asis'||true){zip.file(files[k],baru);}
   ringkas.chart++;ringkas.cekSel+=tot.cs;ringkas.cekBeda+=tot.cb;lap.catBlok.forEach(function(c){cat.push(c);});ringkas.perChart[files[k]]={cs:tot.cs,cb:tot.cb,cat:cat};(ringkas.seriData=ringkas.seriData||{})[files[k]]=dataSeri;if(sumOld)(ringkas.sumData=ringkas.sumData||{})[files[k]]={old:sumOld,neu:sumNew};
   cat.forEach(function(c){ringkas.catatan.push(files[k]+': '+c);});
@@ -6668,6 +6680,350 @@ API.ubahJudul=ubahJudul;
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.LM=root.LM||{};root.LM.charts=API;}
 })(typeof window!=='undefined'?window:this);
 
+/* ===== Deck per cabang: isi template cabang (mis. PKU) dari blok cabang di Excel Format Lap Meeting + Rekap Stok ===== */
+(function(root){
+'use strict';
+var LC=(typeof module!=='undefined'&&module.exports)?require('./lm_charts.js'):(root.LM&&root.LM.charts);
+var API={};
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function unesc(s){return String(s).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&');}
+function norm(s){return String(s==null?'':s).replace(/\s+/g,' ').trim();}
+function kunci(t){return String(t==null?'':t).toUpperCase().replace(/[^A-Z0-9]/g,'');}
+function colNum(l){var n=0;for(var i=0;i<l.length;i++)n=n*26+(l.charCodeAt(i)-64);return n-1;}
+function colLetter(n){var s='';n++;while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26);}return s;}
+function serialBulan(y,m){return Math.round(Date.UTC(y,m-1,1)/864e5)+25569;}
+function tambahBulan(a,k){var t=a.y*12+(a.m-1)+k;return {y:Math.floor(t/12),m:(t%12)+1};}
+var ALIAS_SHEET={'stock perjenis r2':'Stock Perjenis','tipe per cabang perthn tarik r2':'Tipe Per Cabang Per Tahun Tarik','tipe per cabang all r2':'Tipe Per Cabang All','stock per tahun tarik r2':'Stock Per Tahun Tarik','trend penjualan per porsi r2':'Trend Penjualan per Porsi','trend rasio vs piutang r2':'Trend Rasio vs Piutang','trend penjualan perthn tarik r2':'Trend Penjualan PerTahun Tarik','trend rasio stok awal r2':'Trend Rasio Stok Awal','kategori r2':'Kategori','trend stock pertahun tarik r2':'Trend Stock PerTahun Tarik'};
+var LABEL_SHEETS=['stock per tahun tarik r4','stock per tahun tarik','tipe per cabang all r4','tipe per cabang all','tipe cabang per thn tarik r4','tipe per cabang per tahun tarik'];
+/* ---------- rumus ---------- */
+function bagiRef(f){var out=[];var re=/('[^']+'|[A-Za-z0-9_]+)!(\$?[A-Z]+\$?\d+)(?::(\$?[A-Z]+\$?\d+))?/g,m;
+ while((m=re.exec(f))){var s=m[1].replace(/^'|'$/g,'');var a=/^\$?([A-Z]+)\$?(\d+)$/.exec(m[2]);var b=m[3]?/^\$?([A-Z]+)\$?(\d+)$/.exec(m[3]):a;
+  out.push({txt:m[0],pre:m[1],sheet:s,c1:colNum(a[1]),r1:+a[2],c2:colNum(b[1]),r2:+b[2],a:m[2],b:m[3]||null});}
+ return out;}
+function geserTeks(rg,d){function g(x){return x.replace(/^(\$?[A-Z]+\$?)(\d+)$/,function(_,c,r){return c+(+r+d);});}return rg.pre+'!'+g(rg.a)+(rg.b?':'+g(rg.b):'');}
+function cellv(ws,r,c,X){var x=ws&&ws[X.utils.encode_cell({r:r-1,c:c})];return x?x.v:undefined;}
+function nilaiRange(ws,rg,d,X){var o=[];for(var r=rg.r1+d;r<=rg.r2+d;r++)for(var c=rg.c1;c<=rg.c2;c++)o.push(cellv(ws,r,c,X));return o;}
+function cStr(vals){var o='<c:strCache><c:ptCount val="'+vals.length+'"/>';vals.forEach(function(v,i){if(v!=null&&v!=='')o+='<c:pt idx="'+i+'"><c:v>'+esc(v)+'</c:v></c:pt>';});return o+'</c:strCache>';}
+function cNum(fmt,vals){var o='<c:numCache><c:formatCode>'+(fmt||'General')+'</c:formatCode><c:ptCount val="'+vals.length+'"/>';vals.forEach(function(v,i){if(typeof v==='number'&&isFinite(v))o+='<c:pt idx="'+i+'"><c:v>'+v+'</c:v></c:pt>';});return o+'</c:numCache>';}
+function bacaCache(body){var pts={};var re=/<c:pt idx="(\d+)"[^>]*>\s*<c:v>([^<]*)<\/c:v>/g,m;while((m=re.exec(body)))pts[+m[1]]=unesc(m[2]);var n=+((/<c:ptCount val="(\d+)"/.exec(body)||[])[1]||0);var fmt=(/<c:formatCode>([^<]*)<\/c:formatCode>/.exec(body)||[])[1]||'';return {pts:pts,n:n,fmt:fmt};}
+function arr(c,num){var a=[];for(var i=0;i<c.n;i++){var v=c.pts[i];a.push(v===undefined?undefined:(num?parseFloat(v):v));}return a;}
+function serList(x){return x.match(/<c:ser>[\s\S]*?<\/c:ser>/g)||[];}
+function seksi(ser,tag){var m=new RegExp('<c:'+tag+'>([\\s\\S]*?)<\\/c:'+tag+'>').exec(ser);return m?m[0]:null;}
+function namaSeri(ser){var t=seksi(ser,'tx');if(!t)return '';var v=/<c:v>([^<]*)<\/c:v>/.exec(t);return v?unesc(v[1]):'';}
+function valSeri(ser){var v=seksi(ser,'val');if(!v)return null;var c=bacaCache(v);return {n:c.n,fmt:c.fmt,v:arr(c,true),f:(/<c:f>([^<]*)<\/c:f>/.exec(v)||[])[1]||''};}
+function catSeri(ser){var v=seksi(ser,'cat');if(!v)return null;var c=bacaCache(v);return {n:c.n,v:arr(c,false)};}
+function tulisVal(ser,vals,fmt){var v=seksi(ser,'val');if(!v)return ser;var old=bacaCache(v);var f=fmt||old.fmt||'General';
+ var nv=v.replace(/<c:numCache>[\s\S]*?<\/c:numCache>/,function(){return cNum(f,vals);});return ser.replace(v,function(){return nv;});}
+function tulisCat(ser,vals,num,fmt){var v=seksi(ser,'cat');if(!v)return ser;var nv;
+ if(/<c:(num|str)Lit>/.test(v)){var lit=/<c:numLit>/.test(v)?'numLit':'strLit';var o='<c:'+lit+'>'+(lit==='numLit'?'<c:formatCode>'+(fmt||'General')+'</c:formatCode>':'')+'<c:ptCount val="'+vals.length+'"/>';vals.forEach(function(x,i){if(x!=null)o+='<c:pt idx="'+i+'"><c:v>'+esc(x)+'</c:v></c:pt>';});o+='</c:'+lit+'>';nv=v.replace(/<c:(?:num|str)Lit>[\s\S]*?<\/c:(?:num|str)Lit>/,function(){return o;});}
+ else if(num){var old=bacaCache(v);nv=v.replace(/<c:numCache>[\s\S]*?<\/c:numCache>/,function(){return cNum(fmt||old.fmt,vals);});}
+ else nv=v.replace(/<c:strCache>[\s\S]*?<\/c:strCache>/,function(){return cStr(vals);});
+ return ser.replace(v,function(){return nv;});}
+function gantiSeri(x,i,baru){var k=-1;return x.replace(/<c:ser>[\s\S]*?<\/c:ser>/g,function(s){k++;return k===i?baru:s;});}
+function fmtRibu(v){return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+function judulChart(x){var t=/<c:title>[\s\S]*?<\/c:title>/.exec(x);if(!t)return '';return (t[0].match(/<a:t>[^<]*<\/a:t>/g)||[]).map(function(s){return unesc(s.replace(/<\/?a:t>/g,''));}).join('');}
+function setJudul(x,teks){var done=false;return x.replace(/<c:title>[\s\S]*?<\/c:title>/,function(t){return t.replace(/<a:t>[^<]*<\/a:t>/g,function(){if(done)return '<a:t></a:t>';done=true;return '<a:t>'+esc(teks)+'</a:t>';});});}
+/* ---------- struktur deck ---------- */
+async function petaDeck(zip){
+ var o={slides:{},charts:{},slideOf:{}};
+ var sl=Object.keys(zip.files).filter(function(n){return /^ppt\/slides\/slide\d+\.xml$/.test(n);}).sort(function(a,b){return +a.match(/\d+/)[0]-(+b.match(/\d+/)[0]);});
+ for(var i=0;i<sl.length;i++){var no=+sl[i].match(/slide(\d+)\.xml/)[1];var rel='ppt/slides/_rels/slide'+no+'.xml.rels';var cs=[];
+  if(zip.file(rel)){var rx=await zip.file(rel).async('string');cs=(rx.match(/charts\/chart\d+\.xml/g)||[]).map(function(c){return 'ppt/'+c;});}
+  o.slides[no]={file:sl[i],charts:cs};cs.forEach(function(c){o.slideOf[c]=no;});}
+ return o;}
+/* ---------- baca workbook subset ---------- */
+function bukaWB(XLSX,buf,perlu){var w0=XLSX.read(buf,{type:'array',bookSheets:true});var pakai=[];perlu.forEach(function(p){var f=w0.SheetNames.filter(function(n){return norm(n).toLowerCase()===p.toLowerCase();})[0];if(f&&pakai.indexOf(f)<0)pakai.push(f);});
+ var wb=XLSX.read(buf,{type:'array',sheets:pakai});var o={};pakai.forEach(function(n){o[norm(n).toLowerCase()]=wb.Sheets[n];});return o;}
+function sheetBase(nm){var k=nm.toLowerCase();return ALIAS_SHEET[k]?ALIAS_SHEET[k].toLowerCase():k;}
+function kodeLabel(opt){var l={};[opt.kode].concat(opt.labels||[]).forEach(function(x){if(x)l[kunci(x)]=1;});return l;}
+function geserLabel(ws,opt,X){var L=kodeLabel(opt);var rg=X.utils.decode_range(ws['!ref']);for(var r=4;r<=rg.e.r+1;r++){var v=cellv(ws,r,1,X);if(typeof v==='string'&&L[kunci(v)])return r-3;}return null;}
+/* ---------- 1) grafik berbasis label blok (tipe / stok per tahun tarik) ---------- */
+async function segarkanLabel(zip,wbs,opt,X,ringkas){
+ var files=Object.keys(zip.files).filter(function(n){return /^ppt\/charts\/chart\d+\.xml$/.test(n);});var n=0;
+ for(var i=0;i<files.length;i++){var x=await zip.file(files[i]).async('string');var ubah=false;
+  var baru=x.replace(/<c:ser>[\s\S]*?<\/c:ser>/g,function(ser){
+   var s2=ser;var kosongSeri=false;
+   ['tx','cat','val'].forEach(function(tag){var sk=seksi(s2,tag);if(!sk)return;var fm=/<c:f>([^<]*)<\/c:f>/.exec(sk);if(!fm)return;
+    var rgs=bagiRef(fm[1]);if(!rgs.length)return;var key=sheetBase(rgs[0].sheet);if(LABEL_SHEETS.indexOf(key)<0)return;
+    var ws=wbs[key];if(!ws){ringkas.catatan.push(files[i]+': sheet '+rgs[0].sheet+' tidak ada');return;}
+    var d=geserLabel(ws,opt,X);if(d==null){ringkas.catatan.push(files[i]+': data cabang tidak ada di sheet '+rgs[0].sheet+' (grafik dikosongkan)');kosongSeri=true;return;}
+    var vals=[];rgs.forEach(function(rg){vals=vals.concat(nilaiRange(ws,rg,d,X));});
+    var ftxt=fm[1];rgs.forEach(function(rg){ftxt=ftxt.replace(rg.txt,geserTeks(rg,d));});
+    var nv;
+    if(/<c:numRef>/.test(sk)){var old=bacaCache(sk);nv=sk.replace(/<c:f>[^<]*<\/c:f>/,'<c:f>'+esc(ftxt)+'</c:f>').replace(/<c:numCache>[\s\S]*?<\/c:numCache>/,function(){return cNum(old.fmt,vals.map(function(v){return typeof v==='number'?v:undefined;}));});}
+    else{nv=sk.replace(/<c:f>[^<]*<\/c:f>/,'<c:f>'+esc(ftxt)+'</c:f>').replace(/<c:strCache>[\s\S]*?<\/c:strCache>/,function(){return cStr(vals.map(function(v){return v==null?'':String(v);}));});}
+    s2=s2.replace(sk,function(){return nv;});ubah=true;});
+   if(kosongSeri){s2=s2.replace(/(<c:(?:num|str)Cache>)[\s\S]*?(<\/c:(?:num|str)Cache>)/g,function(m,a2,b2){var f=/<c:formatCode>[^<]*<\/c:formatCode>/.exec(m);return a2+(f?f[0]:'')+'<c:ptCount val="0"/>'+b2;});ubah=true;}
+   return s2;});
+  if(ubah){zip.file(files[i],baru);n++;}}
+ ringkas.label=n;}
+/* garis "Total" pada grafik terpisah di atas batang bertumpuk: titik kosong diisi jumlah seri batang pada slide yang sama (sheet sama) */
+async function totalDariBatang(zip,peta,lamaCache,ringkas){var files=Object.keys(zip.files).filter(function(n){return /^ppt\/charts\/chart\d+\.xml$/.test(n);});var n=0;
+ function sheetUtama(x){var m=/<c:val>[\s\S]*?<c:f>([^<]*)<\/c:f>/.exec(x);var r=m&&bagiRef(m[1])[0];return r?r.sheet.toLowerCase():'';}
+ for(var i=0;i<files.length;i++){var f=files[i];var x=await zip.file(f).async('string');var lo=lamaCache[f];if(/<c:barChart>/.test(lo)||!/<c:lineChart>/.test(lo))continue;
+  var sers=serList(x);var perlu=[];sers.forEach(function(s,k){if(/^total$/i.test(namaSeri(s).trim()))perlu.push(k);});if(!perlu.length)continue;
+  var sh=sheetUtama(lo);var slide=peta.slideOf[f];var sib=null;
+  (peta.slides[slide]?peta.slides[slide].charts:[]).forEach(function(g){if(sib||g===f)return;if(/<c:barChart>/.test(lamaCache[g])&&sheetUtama(lamaCache[g])===sh)sib=g;});
+  if(!sib)continue;var xb=await zip.file(sib).async('string');var bs=serList(xb).map(valSeri).filter(Boolean);if(!bs.length)continue;var nx=x;
+  perlu.forEach(function(k){var s=sers[k];var v=valSeri(s);var N=Math.max.apply(null,bs.map(function(b){return b.n;}).concat([v?v.n:0]));var out=[];var ada=false;
+   for(var q=0;q<N;q++){var cur=v?v.v[q]:undefined;if(typeof cur!=='number'){var t=0,c=0;bs.forEach(function(b){if(typeof b.v[q]==='number'){t+=b.v[q];c++;}});cur=c?t:undefined;if(c)ada=true;}out.push(cur);}
+   if(ada){var s2=tulisVal(s,out);var cs=catSeri(serList(xb)[0]);if(cs&&/numRef|numLit/.test(seksi(s2,'cat')||''))s2=tulisCat(s2,cs.v.slice(0,out.length).map(function(v){return v===undefined?undefined:parseFloat(v);}),true);nx=nx.replace(s,function(){return s2;});n++;}});
+  if(nx!==x)zip.file(f,nx);}
+ ringkas.totalBatang=n;}
+/* ---------- 2) grafik TOTAL / MIX = R2 + R4 ---------- */
+function infoSeri(ser){var v=seksi(ser,'val');var f=v&&/<c:f>([^<]*)<\/c:f>/.exec(v);if(!f)return null;var rg=bagiRef(f[1])[0];if(!rg)return null;var nm=rg.sheet.toLowerCase();var suf=/ r2$/.test(nm)?'R2':/ r4$/.test(nm)?'R4':/ mix$/.test(nm)?'MIX':'';var base=nm.replace(/ (r2|r4|mix)$/,'');return {base:base,suf:suf,col:rg.c1,r1:rg.r1,r2:rg.r2};}
+async function turunanTotal(zip,peta,lamaCache,ringkas){
+ var files=Object.keys(zip.files).filter(function(n){return /^ppt\/charts\/chart\d+\.xml$/.test(n);});
+ var isi={};for(var i=0;i<files.length;i++)isi[files[i]]=await zip.file(files[i]).async('string');
+ var sumber={};/* base|suf|col -> {file, idx} */
+ files.forEach(function(f){serList(lamaCache[f]).forEach(function(s,k){var inf=infoSeri(s);if(!inf||inf.suf===''&&!/^progres stok$/.test(inf.base))return;
+  if(inf.r1>=100||inf.suf==='MIX')return;var key=inf.base+'|'+inf.suf+'|'+inf.col;if(!sumber[key])sumber[key]={f:f,k:k};});});
+ /* progres stok: sheet 'Progres Stok R2' dipakai juga oleh grafik TOTAL (baris besar) */
+ var n=0;
+ files.forEach(function(f){var x=isi[f];var ubah=false;if(/<c:pieChart>/.test(lamaCache[f]))return;
+  var kS=-1;var baru=x.replace(/<c:ser>[\s\S]*?<\/c:ser>/g,function(ser){kS++;
+   var inf=infoSeri(serList(lamaCache[f])[kS]||ser);if(!inf)return ser;var tot=(inf.suf==='MIX')||(inf.base==='progres stok'&&inf.r1>=100);if(!tot)return ser;
+   var a=sumber[inf.base+'|R2|'+inf.col],b=sumber[inf.base+'|R4|'+inf.col];
+   if(!a||!b){ringkas.catatan.push(f+': sumber R2/R4 untuk grafik total tidak ketemu ('+inf.base+' kol '+colLetter(inf.col)+')');return ser;}
+   var sa=valSeri(serList(isi[a.f])[a.k]),sb=valSeri(serList(isi[b.f])[b.k]);var old=valSeri(ser);
+   var vals=[];var N=Math.max(sa.n,sb.n);var idxOld=old?old.v:[];
+   for(var q=0;q<N;q++){var va=sa.v[q],vb=sb.v[q];vals.push((typeof va==='number'&&typeof vb==='number')?va+vb:(typeof va==='number'?va:(typeof vb==='number'?vb:undefined)));}
+   /* ikuti pola titik template: seri yang lebih pendek di template tetap lebih pendek */
+   var cnt=0;idxOld.forEach(function(v){if(v!==undefined)cnt++;});
+   var out=vals.slice();if(old&&old.n&&old.n<N){out=vals.slice(0,old.n);}
+   var s2=tulisVal(ser,out);var txo=seksi(serList(lamaCache[f])[kS]||ser,'tx'),txn=seksi(s2,'tx');if(txo&&txn)s2=s2.replace(txn,function(){return txo;});var c0=catSeri(ser);var catRef=catSeri(serList(isi[a.f])[a.k]);if(c0&&catRef&&(/numRef|numLit/.test(seksi(ser,'cat')||''))){s2=tulisCat(s2,catRef.v.slice(0,out.length).map(function(v){return v===undefined?undefined:parseFloat(v);}),true);}
+   ubah=true;n++;return s2;});
+  if(ubah){isi[f]=baru;zip.file(f,baru);}});
+ ringkas.turunan=n;return isi;}
+/* ---------- 3) pie total unit / OS (MIX) dan komposisi penjualan ---------- */
+async function pieTurunan(zip,peta,opt,lamaCache,ringkas){
+ var files=Object.keys(zip.files).filter(function(n){return /^ppt\/charts\/chart\d+\.xml$/.test(n);});
+ var isi={};for(var i=0;i<files.length;i++)isi[files[i]]=await zip.file(files[i]).async('string');
+ var out=0;
+ /* sumber seri terakhir dari grafik tren R2/R4 (Trend Rasio vs Piutang) */
+ function akhir(base,suf,col){var hasil=null;files.forEach(function(f){if(hasil)return;var so=serList(lamaCache[f]),sc=serList(isi[f]);so.forEach(function(s0,kk){if(hasil)return;var inf=infoSeri(s0);if(inf&&inf.base===base&&inf.suf===suf&&inf.col===col&&inf.r1<100){var v=valSeri(sc[kk]);for(var q=v.n-1;q>=0;q--)if(typeof v.v[q]==='number'){hasil=v.v[q];break;}}});});return hasil;}
+ files.forEach(function(f){var x=lamaCache[f];if(!/<c:pieChart>/.test(x))return;var sers=serList(x);if(!sers.length)return;var s0=sers[0];var inf=null;var vf=/<c:val>[\s\S]*?<c:f>([^<]*)<\/c:f>/.exec(s0);if(!vf)return;var rgs=bagiRef(vf[1]);if(!rgs.length)return;var rg=rgs[0];var sh=rg.sheet.toLowerCase();
+  if(/ mix$/.test(sh)){ /* baris 21-22 unit, 24-25 OS */
+   var c=catSeri(s0);var cats=c?c.v:[];var jenis=(rg.r1>=24&&rg.r1<=25)?'os':'unit';var col=jenis==='unit'?6:7;
+   /* sumber unit: kolom G (6) ; OS: kolom H (7) pada 'Trend Rasio vs Piutang' R2/R4 */
+   var b2=akhir('trend rasio vs piutang','R2',col),b4=akhir('trend rasio vs piutang','R4',col);if(b2==null&&b4==null){ringkas.catatan.push(f+': nilai total R2/R4 tidak terbaca');return;}b2=b2||0;b4=b4||0;
+   var vals=cats.map(function(k){return /r4/i.test(k)?b4:/r2/i.test(k)?b2:undefined;});var nx=x;
+   sers.forEach(function(s,k){nx=nx.replace(s,function(){return tulisVal(s,vals);});});
+   var total=b2+b4;nx=setJudul(nx,(jenis==='unit'?'TOTAL UNIT : ':'TOTAL OS : ')+fmtRibu(total));isi[f]=nx;zip.file(f,nx);out++;
+  }else if(/trend penjualan per porsi/.test(sh)&&/<c:pieChart>/.test(x)){
+   var oldPie=valSeri(s0).v;var src=null,best=1e18;
+   (peta.slides[peta.slideOf[f]]?peta.slides[peta.slideOf[f]].charts:[]).forEach(function(g){if(g===f||!/<c:barChart>/.test(lamaCache[g]))return;var ss=serList(lamaCache[g]);if(ss.length<5)return;var d=0;for(var q=0;q<5;q++){var v=valSeri(ss[q]);var t=v.v.reduce(function(a,b){return a+(typeof b==='number'?b:0);},0);d+=Math.abs(t-(oldPie[q]||0));}if(d<best){best=d;src=g;}});
+   if(!src||best>6){ringkas.catatan.push(f+': sumber grafik pie penjualan tidak ketemu (selisih '+best+')');return;}
+   var ss2=serList(isi[src]);var tot=[];for(var q=0;q<5;q++){var v=valSeri(ss2[q]);tot.push(v.v.reduce(function(a,b){return a+(typeof b==='number'?b:0);},0));}
+   var nx2=x;sers.forEach(function(s){nx2=nx2.replace(s,function(){return tulisVal(s,tot);});});
+   nx2=setJudul(nx2,'TOTAL : '+fmtRibu(tot.reduce(function(a,b){return a+b;},0)));isi[f]=nx2;zip.file(f,nx2);out++;}
+ });
+ ringkas.pie=out;}
+/* ---------- 4) status stok slide 4-5 (Kategori) dari Rekap Stok per cabang ---------- */
+function hitungStatus(wbs,X,sheetName,kode,periode){var ws=wbs[sheetName.toLowerCase()];if(!ws)return null;var rows=X.utils.sheet_to_json(ws,{header:1,defval:''});var hi=rows.findIndex(function(r){return r.indexOf('CABANG')>=0;});if(hi<0)return null;var h=rows[hi];var ci=h.indexOf('CABANG'),pi=h.indexOf('PERIODE'),mi=h.indexOf('MUTASI');var c={};
+ rows.slice(hi+1).forEach(function(r){if(String(r[ci]).toUpperCase()===kode.toUpperCase()&&+r[pi]===periode){var k=norm(r[mi]).toUpperCase();if(k)c[k]=(c[k]||0)+1;}});return c;}
+async function kategoriCabang(zip,wbs,opt,X,lamaCache,ringkas){
+ var files=Object.keys(zip.files).filter(function(n){return /^ppt\/charts\/chart\d+\.xml$/.test(n);});var n=0;
+ var prev=tambahBulan({y:opt.tahun,m:opt.bulan},-1);
+ for(var i=0;i<files.length;i++){var x=lamaCache[files[i]];var sers=serList(x);if(sers.length<4)continue;var vf=/<c:val>[\s\S]*?<c:f>([^<]*)<\/c:f>/.exec(sers[1]);if(!vf)continue;var rg=bagiRef(vf[1])[0];if(!rg||!/^kategori( r2| r4)?$/i.test(rg.sheet))continue;
+  var r4=/ r4$/i.test(rg.sheet);var sh=r4?'Rekap Stok Mobil':'Rekap Stok Motor';var shPrev=(prev.y<opt.tahun)?sh+' '+prev.y:sh;
+  var now=hitungStatus(wbs,X,sh,opt.kode,opt.bulan),old=hitungStatus(wbs,X,shPrev,opt.kode,prev.m);
+  if(!now||!old){ringkas.catatan.push(files[i]+': data Rekap Stok untuk status tidak terbaca ('+sh+')');continue;}
+  var cat=catSeri(sers[1]);var lab=cat.v;var tot={a:0,b:0};
+  var A=lab.map(function(l){var k=norm(l).toUpperCase();return k==='TOTAL'?null:(old[k]||0);}),B=lab.map(function(l){var k=norm(l).toUpperCase();return k==='TOTAL'?null:(now[k]||0);});
+  var sa=A.reduce(function(a,b){return a+(b||0);},0),sb=B.reduce(function(a,b){return a+(b||0);},0);
+  lab.forEach(function(l,q){if(norm(l).toUpperCase()==='TOTAL'){A[q]=sa;B[q]=sb;}});
+  /* konstanta skala dari template: KIRI + kiri, KANAN + kanan */
+  var v0=valSeri(sers[0]),v1=valSeri(sers[1]),v3=valSeri(sers[3]),v4=sers[4]?valSeri(sers[4]):null;
+  var K1=0,K2=0;for(var q=0;q<v1.n;q++){if(typeof v0.v[q]==='number'&&typeof v1.v[q]==='number')K1=Math.max(K1,v0.v[q]+v1.v[q]);if(v4&&typeof v4.v[q]==='number'&&typeof v3.v[q]==='number')K2=Math.max(K2,v4.v[q]+v3.v[q]);}
+  var nx=x;nx=nx.replace(sers[0],function(){return tulisVal(sers[0],A.map(function(a){return K1-a;}));});
+  nx=nx.replace(sers[1],function(){return tulisVal(sers[1],A);});
+  nx=nx.replace(sers[3],function(){return tulisVal(sers[3],B);});
+  if(sers[4])nx=nx.replace(sers[4],function(){return tulisVal(sers[4],B.map(function(a){return K2-a;}));});
+  zip.file(files[i],nx);n++;(ringkas.status=ringkas.status||{})[r4?'R4':'R2']={bulanLalu:A,bulanIni:B,label:lab};}
+ ringkas.kategori=n;}
+/* ---------- 5) LOR (slide 16-17) dari R2 LOR / R4 LOR ---------- */
+function blokLOR(ws,kode,X){var rg=X.utils.decode_range(ws['!ref']);for(var r=1;r<=rg.e.r+1;r++){var a=cellv(ws,r,1,X),h=cellv(ws,r+1,1,X);if(typeof a==='string'&&kunci(a)===kunci(kode)&&typeof h==='string'&&/^bulan/i.test(h.trim())){var o={};for(var q=r+2;q<r+2+30;q++){var s=cellv(ws,q,1,X);if(typeof s!=='number')break;o[s]={jlh:cellv(ws,q,2,X),os:cellv(ws,q,3,X),hj:cellv(ws,q,4,X),lor:cellv(ws,q,5,X)};}return o;}}return null;}
+function nPersen(v){if(!isFinite(v))return '-';return (v<0?'-':'')+Math.abs(v*100).toFixed(2)+'%';}
+async function lorCabang(zip,wbs,opt,X,lamaCache,ringkas){
+ var b2=wbs['r2 lor']&&blokLOR(wbs['r2 lor'],opt.kodeLOR2||opt.kode,X),b4=wbs['r4 lor']&&blokLOR(wbs['r4 lor'],opt.kodeLOR4||opt.kode,X);ringkas.lorAda={r2:!!b2,r4:!!b4};
+ if(!b2&&!b4){ringkas.catatan.push('blok LOR cabang tidak ditemukan (R2 LOR / R4 LOR)');}
+ b2=b2||{};b4=b4||{};
+ var ser=[];for(var m=1;m<=opt.bulan;m++)ser.push(serialBulan(opt.tahun,m));
+ function dat(b,key){return ser.map(function(s){var r=b[s];return r&&typeof r[key]==='number'?r[key]:undefined;});}
+ var D={R2:{os:dat(b2,'os'),hj:dat(b2,'hj')},R4:{os:dat(b4,'os'),hj:dat(b4,'hj')}};
+ function jml(a){return a.reduce(function(x,y){return x+(typeof y==='number'?y:0);},0);}
+ function lor(os,hj){return os.map(function(o,i){return (typeof o==='number'&&typeof hj[i]==='number'&&o!==0)?(hj[i]-o)/o:undefined;});}
+ var T={os:D.R2.os.map(function(v,i){return (v||0)+(D.R4.os[i]||0);}),hj:D.R2.hj.map(function(v,i){return (v||0)+(D.R4.hj[i]||0);})};
+ D.ALL=T;
+ var files=Object.keys(zip.files).filter(function(n){return /^ppt\/charts\/chart\d+\.xml$/.test(n);});var lama={};
+ for(var i=0;i<files.length;i++){var x=await zip.file(files[i]).async('string');var sers=serList(x);if(!sers.length)continue;
+  var vf0=/<c:val>[\s\S]*?<c:f>([^<]*)<\/c:f>/.exec(sers[0]);if(!vf0||!/^LOR!/i.test(vf0[1].replace(/'/g,'')))continue;
+  var nx=x;sers.forEach(function(s,k){var nm=namaSeri(s);var jenis=/r2/i.test(nm)?'R2':/r4/i.test(nm)?'R4':'ALL';var isLor=/^lor/i.test(nm.trim());var met=/os|o\/s/i.test(nm)&&!/jual/i.test(nm)?'os':'hj';
+   if(!isLor&&!/jual|o\/?s/i.test(nm)){return;}
+   var d=D[jenis];var vals;var oldv=valSeri(serList(lamaCache[files[i]])[k]||s);
+   if(isLor)vals=lor(d.os,d.hj);else vals=d[met];
+   (lama[jenis]=lama[jenis]||{});if(!isLor)lama[jenis][met]=jml(oldv.v);
+   var s2=tulisVal(s,vals);
+   if(!isLor)s2=tulisCat(s2,ser,true);else s2=tulisCat(s2,ser.map(function(_,q){return q+2;}),false);
+   nx=nx.replace(s,function(){return s2;});});
+  zip.file(files[i],nx);}
+ /* teks angka besar: ganti dari nilai lama (jumlah cache lama) ke nilai baru */
+ var baru={R2:{os:jml(D.R2.os),hj:jml(D.R2.hj)},R4:{os:jml(D.R4.os),hj:jml(D.R4.hj)},ALL:{os:jml(T.os),hj:jml(T.hj)}};
+ var pairs=[];
+ Object.keys(lama).forEach(function(j){var L=lama[j];if(L.os==null||L.hj==null||!baru[j])return;
+  pairs.push([fmtRibu(L.os/1e6),fmtRibu(baru[j].os/1e6)]);pairs.push([fmtRibu(L.hj/1e6),fmtRibu(baru[j].hj/1e6)]);
+  var lo=(L.hj-L.os)/L.os,ln=(baru[j].hj-baru[j].os)/baru[j].os;pairs.push([nPersen(lo),nPersen(ln)]);pairs.push([fmtRibu(Math.round(L.hj/1e6)-Math.round(L.os/1e6)),fmtRibu(Math.round(baru[j].hj/1e6)-Math.round(baru[j].os/1e6))]);});
+ ringkas.lorTeks=pairs;ringkas.lorBaru=baru;
+ var sf=Object.keys(zip.files).filter(function(n){return /^ppt\/slides\/slide\d+\.xml$/.test(n);});var tot=0;
+ for(var s=0;s<sf.length;s++){var sx=await zip.file(sf[s]).async('string');if(!/LOR/.test(sx))continue;var ch=false;
+  var y=sx.replace(/<a:t>([^<]*)<\/a:t>/g,function(m,t){var u=unesc(t);var o=u;pairs.forEach(function(p){if(p[0]!==p[1]&&o.indexOf(p[0])>=0&&(o.trim()===p[0]||o.trim()==='('+p[0]+')'||o.trim()==='-'+p[0])){o=o.replace(p[0],p[1]);}});if(o!==u){ch=true;tot++;return '<a:t>'+esc(o)+'</a:t>';}return m;});
+  if(ch)zip.file(sf[s],y);}
+ ringkas.lorDiganti=tot;}
+/* ---------- 6) label persen di slide (rasio) dan total unit tipe ---------- */
+function posisiShape(sp){var m=/<a:off x="(-?\d+)" y="(-?\d+)"\/>/.exec(sp);return m?{x:+m[1],y:+m[2]}:{x:0,y:0};}
+async function labelRasio(zip,peta,lamaCache,ringkas){
+ var sf=Object.keys(peta.slides);var diubah=0,gagal=[];
+ for(var q=0;q<sf.length;q++){var no=sf[q];var info=peta.slides[no];var sx=await zip.file(info.file).async('string');
+  var sps=sx.match(/<p:sp>[\s\S]*?<\/p:sp>/g)||[];var items=[];
+  sps.forEach(function(sp){var t=(sp.match(/<a:t>[^<]*<\/a:t>/g)||[]).map(function(s){return unesc(s.replace(/<\/?a:t>/g,''));}).join('').trim();if(/^-?\d+(\.\d+)?%$/.test(t)){var p=posisiShape(sp);items.push({sp:sp,t:t,x:p.x,y:p.y});}});
+  if(items.length<5)continue;
+  /* kelompok baris menurut y */
+  items.sort(function(a,b){return a.y-b.y;});var rows=[];items.forEach(function(it){var r=rows.filter(function(g){return Math.abs(g[0].y-it.y)<250000;})[0];if(r)r.push(it);else rows.push([it]);});
+  /* seri kandidat dari grafik slide ini */
+  var cand=[];info.charts.forEach(function(c){var xo=lamaCache[c],xn=null;});
+  for(var g=0;g<rows.length;g++){var row=rows[g].sort(function(a,b){return a.x-b.x;});if(row.length<5)continue;
+   var hasil=null,skorBest=-1;
+   for(var ci=0;ci<info.charts.length;ci++){var cf=info.charts[ci];var xo=lamaCache[cf];if(!xo)continue;var so=serList(xo);var xn=await zip.file(cf).async('string');var sn=serList(xn);
+    for(var a=0;a<so.length;a++)for(var b=0;b<so.length;b++){if(a===b)continue;var va=valSeri(so[a]),vb=valSeri(so[b]);if(!va||!vb)continue;
+     for(var dec=0;dec<=2;dec++){var seq=[];for(var m=0;m<va.n;m++){if(typeof va.v[m]==='number'&&typeof vb.v[m]==='number'&&vb.v[m]!==0)seq.push({i:m,t:(va.v[m]/vb.v[m]*100).toFixed(dec)+'%'});}
+      var kPts=row.length;if(seq.length<kPts)continue;
+      for(var off=0;off+kPts<=seq.length;off++){var sk=0;for(var z=0;z<kPts;z++){if(seq[off+z].t===row[z].t)sk++;}
+       if(sk>skorBest){skorBest=sk;hasil={ci:ci,a:a,b:b,dec:dec,off:off,sn:sn,skor:sk,k:kPts};}}}}}
+   if(hasil&&hasil.skor<Math.max(4,Math.ceil(0.7*hasil.k)))hasil=null;
+   if(hasil&&hasil.skor<hasil.k)ringkas.catatan.push('slide '+no+': label rasio template tidak seluruhnya konsisten dengan datanya ('+hasil.skor+'/'+hasil.k+' cocok); diganti dari data Excel');
+   if(!hasil){gagal.push('slide '+no+' baris '+(g+1)+': rumus rasio tidak ditemukan ('+row.map(function(r){return r.t;}).slice(0,4).join(',')+'...)');continue;}
+   var vaN=valSeri(hasil.sn[hasil.a]),vbN=valSeri(hasil.sn[hasil.b]);var nSeq=[];for(var m2=0;m2<vaN.n;m2++){if(typeof vaN.v[m2]==='number'&&typeof vbN.v[m2]==='number'&&vbN.v[m2]!==0)nSeq.push((vaN.v[m2]/vbN.v[m2]*100).toFixed(hasil.dec)+'%');else nSeq.push(null);}
+   /* template punya K titik; dek baru punya n titik: ambil K titik terakhir yang valid */
+   var valid=nSeq.map(function(t,i){return {t:t,i:i};}).filter(function(o){return o.t!==null;});var K=row.length;var pake=valid.slice(Math.max(0,valid.length-K));
+   if(pake.length<K){gagal.push('slide '+no+': titik baru kurang dari label');continue;}
+   row.forEach(function(it,z){var nt=pake[z].t;if(nt!==it.t){var sp2=it.sp.replace(/<a:t>[^<]*<\/a:t>/,function(){return '<a:t>'+nt+'</a:t>';});
+     if((it.sp.match(/<a:t>/g)||[]).length>1){var first=true;sp2=it.sp.replace(/<a:t>[^<]*<\/a:t>/g,function(){if(first){first=false;return '<a:t>'+nt+'</a:t>';}return '<a:t></a:t>';});}
+     sx=sx.replace(it.sp,function(){return sp2;});diubah++;}});
+  }
+  zip.file(info.file,sx);}
+ ringkas.labelRasio=diubah;ringkas.labelRasioGagal=gagal;}
+/* ---------- 7) total "N Unit" per tipe (slide 14-15) ---------- */
+async function totalUnitTipe(zip,peta,lamaCache,ringkas){
+ var diubah=0,gagal=[];
+ for(var no in peta.slides){var info=peta.slides[no];var sx=await zip.file(info.file).async('string');if(!/\d+\s*Unit/i.test(sx))continue;
+  var sps=sx.match(/<p:sp>[\s\S]*?<\/p:sp>/g)||[];var items=[];
+  sps.forEach(function(sp){var t=(sp.match(/<a:t>[^<]*<\/a:t>/g)||[]).map(function(s){return unesc(s.replace(/<\/?a:t>/g,''));}).join('').trim();var m=/^(\d+)\s*Unit$/i.exec(t);if(m){var p=posisiShape(sp);if(p.x>=12192000||p.y>=6858000||p.x<0)return;items.push({sp:sp,n:+m[1],t:t,x:p.x,y:p.y});}});
+  if(!items.length)continue;
+  /* total tiap kategori dari grafik batang di slide: jumlah seri per kategori (cache lama vs baru) */
+  var kand=[];
+  for(var ci=0;ci<info.charts.length;ci++){var cf=info.charts[ci];var xo=lamaCache[cf];if(!xo)continue;var xn=await zip.file(cf).async('string');
+   if(/<c:barChart>/.test(xo)){
+    var totals=function(x){var ss=serList(x);if(!ss.length)return null;var cat=catSeri(ss[0]);var n=cat?cat.n:0;var t=[];for(var k=0;k<n;k++)t.push(0);ss.forEach(function(s){var v=valSeri(s);if(v)for(var k=0;k<n;k++)t[k]+=(typeof v.v[k]==='number'?v.v[k]:0);});return {cat:cat?cat.v:[],t:t};};
+    var to=totals(xo),tn=totals(xn);if(to&&tn)kand.push({o:to,n:tn});}
+   else if(/<c:pie3?D?Chart>/.test(xo)){var so0=serList(xo)[0],sn0=serList(xn)[0];if(so0&&sn0){var vo=valSeri(so0),vn=valSeri(sn0);if(vo&&vn)kand.push({o:{t:vo.v},n:{t:vn.v}});}}}
+  var daftar=[];kand.forEach(function(k,ki){k.o.t.forEach(function(t,q){daftar.push({ki:ki,q:q,old:t,neu:k.n.t[q]});});});
+  /* fallback: jumlah label sama dengan jumlah kategori satu grafik batang horizontal -> cocokkan menurut urutan vertikal */
+  items.sort(function(a,b){return a.y-b.y;});var urutan=null;
+  for(var cj=0;cj<info.charts.length&&!urutan;cj++){var cx2=lamaCache[info.charts[cj]];if(!cx2||!/<c:barDir val="bar"/.test(cx2))continue;var xn2=await zip.file(info.charts[cj]).async('string');var ss=serList(xn2);if(!ss.length)continue;var cat2=catSeri(ss[0]);if(!cat2||cat2.n!==items.length||items.length<4)continue;
+   var tt=[];for(var k2=0;k2<cat2.n;k2++)tt.push(0);ss.forEach(function(sx2){var v=valSeri(sx2);if(v)for(var k2=0;k2<cat2.n;k2++)tt[k2]+=(typeof v.v[k2]==='number'?v.v[k2]:0);});
+   var rev=!/<c:orientation val="maxMin"/.test(cx2.slice(cx2.indexOf('<c:catAx>')));urutan=rev?tt.slice().reverse():tt;}
+  if(urutan){items.forEach(function(it,q){var nt=urutan[q];if(nt!==it.n){var sp2=it.sp.replace(/\d+(?=\s*Unit)/i,String(nt));sx=sx.replace(it.sp,function(){return sp2;});diubah++;}});zip.file(info.file,sx);continue;}
+  items.sort(function(a,b){return a.y-b.y;});var urut={};
+  items.forEach(function(it){var c=daftar.filter(function(d){return d.old===it.n&&typeof d.neu==='number';});
+   if(!c.length){gagal.push('slide '+no+': "'+it.t+'" tidak cocok dgn data grafik');return;}
+   var semua=c.every(function(d){return d.neu===c[0].neu;});var nt;
+   if(semua)nt=c[0].neu;else{var u=(urut[it.n]=(urut[it.n]||0));var cs=c.slice().sort(function(a,b){return a.ki-b.ki||a.q-b.q;});nt=cs[Math.min(u,cs.length-1)].neu;urut[it.n]=u+1;gagal.push('slide '+no+': "'+it.t+'" ambigu, dicocokkan menurut urutan');}
+   if(nt!==it.n){var sp2=it.sp.replace(/\d+(?=\s*Unit)/i,String(nt));sx=sx.replace(it.sp,function(){return sp2;});diubah++;}});
+  zip.file(info.file,sx);}
+ ringkas.totalUnit=diubah;ringkas.totalUnitGagal=gagal;}
+/* ---------- 8) teks bulan / nama cabang ---------- */
+var NAMA_ID=['JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI','JULI','AGUSTUS','SEPTEMBER','OKTOBER','NOVEMBER','DESEMBER'];
+var NAMA_EN=['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+function idxBulan(w){var u=w.toUpperCase();for(var i=0;i<12;i++){if(u===NAMA_ID[i]||u===NAMA_EN[i]||u===NAMA_EN[i].slice(0,3)||u===NAMA_ID[i].slice(0,3))return i;}return -1;}
+function gayaKata(asli,baru){if(asli===asli.toUpperCase())return baru.toUpperCase();if(asli===asli.toLowerCase())return baru.toLowerCase();return baru.charAt(0)+baru.slice(1).toLowerCase();}
+async function deteksiLapLama(zip){var hit={};var sf=Object.keys(zip.files).filter(function(n){return /^ppt\/slides\/slide\d+\.xml$/.test(n);});
+ for(var i=0;i<sf.length;i++){var x=await zip.file(sf[i]).async('string');(x.match(/<a:t>[^<]*<\/a:t>/g)||[]).forEach(function(t){var u=unesc(t.replace(/<\/?a:t>/g,''));var re=/([A-Za-z]{3,9})\s+(20\d\d)/g,m;while((m=re.exec(u))){var ix=idxBulan(m[1]);if(ix>=0){var k=(ix+1)+'/'+m[2];hit[k]=(hit[k]||0)+1;}}});}
+ var best=null,bn=0;Object.keys(hit).forEach(function(k){if(hit[k]>bn){bn=hit[k];best=k;}});if(!best)return null;var p=best.split('/');return {bulan:+p[0],tahun:+p[1]};}
+async function teksPeriode(zip,opt,lama,namaLama,ringkas){
+ var prevLama=tambahBulan({y:lama.tahun,m:lama.bulan},-1),prevBaru=tambahBulan({y:opt.tahun,m:opt.bulan},-1);var n=0;
+ var sf=Object.keys(zip.files).filter(function(f){return /^ppt\/(slides\/slide|charts\/chart)\d+\.xml$/.test(f);});
+ for(var i=0;i<sf.length;i++){var x=await zip.file(sf[i]).async('string');
+  var y=x.replace(/<a:t>([^<]*)<\/a:t>/g,function(m,t){var u=unesc(t);var o=u.replace(/([A-Za-z]{3,9})(\s+)(20\d\d)/g,function(mm,w,sp,yr){var ix=idxBulan(w);if(ix<0)return mm;var kata=w.length<=3?'abbr':'full';var tg=null;
+    if(ix+1===lama.bulan&&+yr===lama.tahun)tg={y:opt.tahun,m:opt.bulan};else if(ix+1===prevLama.m&&+yr===prevLama.y)tg=prevBaru;if(!tg)return mm;
+    var enID=NAMA_EN.indexOf(w.toUpperCase())>=0||NAMA_EN.some(function(e){return e.slice(0,3)===w.toUpperCase();});var nm=(enID&&NAMA_EN.indexOf(w.toUpperCase())>=0?NAMA_EN:(NAMA_EN.some(function(e){return e.slice(0,3)===w.toUpperCase()})&&w.length<=3?NAMA_EN:NAMA_ID))[tg.m-1];if(w.length<=3)nm=nm.slice(0,3);n++;return gayaKata(w,nm)+sp+tg.y;});
+   if(namaLama&&opt.nama){var re=new RegExp('\\('+namaLama.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\)','i');if(re.test(o)){o=o.replace(re,'('+opt.nama.toUpperCase()+')');n++;}}
+   return o!==u?'<a:t>'+esc(o)+'</a:t>':m;});
+  if(y!==x)zip.file(sf[i],y);}
+ ringkas.teksDiganti=n;}
+async function namaCabangLama(zip){var x=zip.file('ppt/slides/slide1.xml')?await zip.file('ppt/slides/slide1.xml').async('string'):'';var t=(x.match(/<a:t>[^<]*<\/a:t>/g)||[]).map(function(s){return unesc(s.replace(/<\/?a:t>/g,''));}).join('');var m=/\(([A-Za-z .]+)\)/.exec(t);return m?m[1]:null;}
+/* ---------- daftar cabang ---------- */
+var DAFTAR=[
+ ['PBR','Pekanbaru'],['DRI','Duri'],['DMI','Dumai'],['UBT','Ujung Batu'],['PRG','Perawang'],['PKC','Pangkalan Kerinci',['Kerinci','P Kerinci']],['SRK','Sorek'],['AMK','Air Molek'],['KDS','Kandis'],['BBT','Bagan Batu'],['TLK','Taluk Kuantan'],['FLM','Flamboyan'],['PSR','Pasir'],['UJT','Ujung Tanjung'],['PMR','Pematang Rengat',['Pematang Reba']],['BTM','Batam'],
+ ['BNA','Banda Aceh'],['LSM','Lhokseumawe'],['PLB','Panton Labu'],['BRN','Bireuen'],['MLH','Meulaboh'],['KTC','Kutacane',['Kuta Cane']],['BKJ','Blangkejeren',['Blangkejeuren']],['LGS','Langsa'],['TKN','Takengon'],['SBM','Subulussalam'],['SGL','Sigli'],['BPD','Blangpidie'],['SML','Simeulue'],['TTN','Tapak Tuan'],
+ ['PDG','Padang',['Padang'],'PADANG'],['NR','Medan NR',['Medan NR'],'MEDANNR','MDN-NR','MDN'],['BJI','Medan BJI',['Medan BJI'],'BINJAI','BJI','BJI'],['PH','Medan PH',['Medan PH','MEDAN-PH'],'MEDANPH','MDN-PHU','PHU'],['PMS','Pematang Siantar',['Medan PMS'],'PEMATANGSIANTAR'],['KSN','Kisaran',['Medan KSN'],'KISARAN'],['RAP','Rantau Prapat',['Medan RAP'],'RANTAUPRAPAT'],['PSP','Padang Sidempuan',['Medan PSP'],'PADANGSIDEMPUAN']];
+function entri(e){return {kode:e[0],nama:e[1],labels:[e[1]].concat(e[2]||[]),titulo:e[3]||e[0],kodeLOR2:e[4]||e[0],kodeLOR4:e[5]||e[0]};}
+API.daftarCabang=function(){return DAFTAR.map(entri);};
+function adaBlokSheet(ws,keys,X){if(!ws)return false;var rg=X.utils.decode_range(ws['!ref']);var K={};keys.forEach(function(k){K[kunci(k)]=1;});for(var r=1;r<=rg.e.r+1;r++){var a=cellv(ws,r,1,X),h=cellv(ws,r+1,1,X);if(typeof a==='string'&&K[kunci(a)]&&typeof h==='string'&&/^bulan/i.test(h.trim()))return true;}return false;}
+function judulMap(){try{if(typeof module!=='undefined'&&module.exports)return require('./lm_core.js').JUDUL;}catch(x){}return (root.LM&&root.LM.JUDUL)||{};}
+function blokKeys(e,sec){var J=judulMap();var t=kunci(e.titulo);var o=[e.kode,e.titulo];if(sec==='R2'&&e.kodeLOR2)o.push(e.kodeLOR2);if(J[t]&&J[t][sec])o.push(J[t][sec]);return o;}
+API.deteksiBagian=function(XLSX,wbs,e){var r2=wbs['progres stok r2'],r4=wbs['progres stok r4'];return {r2:adaBlokSheet(r2,blokKeys(e,'R2'),XLSX),r4:adaBlokSheet(r4,blokKeys(e,'R4'),XLSX)};};
+/* ---------- bagian R2/R4 yang tidak dimiliki cabang: kosongkan grafik, sembunyikan slide yang seluruh grafiknya bagian itu ---------- */
+function bagianChart(x){var rs=(x.match(/<c:f>[^<]*<\/c:f>/g)||[]).map(function(f){return bagiRef(f.replace(/<\/?c:f>/g,''))[0];}).filter(Boolean);if(!rs.length)return null;
+ var r4=0,r2=0;if(rs.some(function(r){return / mix$/i.test(r.sheet)||(/^progres stok r2$/i.test(r.sheet)&&r.r1>=100);}))return null;rs.forEach(function(r){var n=r.sheet.toLowerCase();if(/ r4$/.test(n)||/ r4 /.test(n))r4++;else if(/ r2$/.test(n)||/ r2 /.test(n))r2++;else if(/^kategori$/.test(n)||/^kategori r2$/.test(n))r2++;});
+ if(r4&&!r2)return 'R4';if(r2&&!r4)return 'R2';return null;}
+async function kosongkanBagian(zip,peta,lamaCache,ada,ringkas){var n=0,sembunyi=[];var buang={R2:!ada.r2,R4:!ada.r4};
+ var kosong=function(x){return x.replace(/<c:ser>[\s\S]*?<\/c:ser>/g,function(ser){var s2=ser.replace(/(<c:(?:num|str)Cache>)[\s\S]*?(<\/c:(?:num|str)Cache>)/g,function(m,a,b){var f=/<c:formatCode>[^<]*<\/c:formatCode>/.exec(m);return a+(f?f[0]:'')+'<c:ptCount val="0"/>'+b;});return s2;});};
+ var files=Object.keys(lamaCache);var per={};
+ for(var i=0;i<files.length;i++){var b=bagianChart(lamaCache[files[i]]);per[files[i]]=b;if(b&&buang[b]){var x=await zip.file(files[i]).async('string');zip.file(files[i],kosong(x));n++;}}
+ for(var no in peta.slides){var cs=peta.slides[no].charts;if(!cs.length)continue;var semua=cs.every(function(c){var b=per[c];return b&&buang[b];});if(semua){var sx=await zip.file(peta.slides[no].file).async('string');if(!/<p:sld [^>]*\bshow="0"/.test(sx)){sx=sx.replace(/<p:sld /,'<p:sld show="0" ');zip.file(peta.slides[no].file,sx);}sembunyi.push(+no);}}
+ /* kotak angka/persen yang berada di atas grafik yang dikosongkan ikut dikosongkan */
+ var bersih=0;
+ for(var no2 in peta.slides){var inf=peta.slides[no2];var kos=inf.charts.filter(function(c){return per[c]&&buang[per[c]];});if(!kos.length)continue;
+  var sx2=await zip.file(inf.file).async('string');var rx=zip.file('ppt/slides/_rels/slide'+no2+'.xml.rels')?await zip.file('ppt/slides/_rels/slide'+no2+'.xml.rels').async('string'):'';var rmap={};(rx.match(/<Relationship [^>]*>/g)||[]).forEach(function(m){var i=/Id="([^"]+)"/.exec(m),t=/Target="([^"]+)"/.exec(m);if(i&&t)rmap[i[1]]='ppt/charts/'+t[1].replace(/^.*charts\//,'');});
+  var frames=[];(sx2.match(/<p:graphicFrame>[\s\S]*?<\/p:graphicFrame>/g)||[]).forEach(function(g){var rid=/<c:chart [^>]*r:id="([^"]+)"/.exec(g);var of=/<a:off x="(-?\d+)" y="(-?\d+)"/.exec(g),ex=/<a:ext cx="(\d+)" cy="(\d+)"/.exec(g);if(rid&&of&&ex&&kos.indexOf(rmap[rid[1]])>=0)frames.push({x:+of[1],y:+of[2],w:+ex[1],h:+ex[2]});});
+  if(!frames.length)continue;var ch=false;
+  sx2=sx2.replace(/<p:sp>[\s\S]*?<\/p:sp>/g,function(sp){var t=(sp.match(/<a:t>[^<]*<\/a:t>/g)||[]).map(function(q){return unesc(q.replace(/<\/?a:t>/g,''));}).join('').trim();if(!/^\(?-?\d+([.,]\d+)?%?\)?$/.test(t))return sp;var o=/<a:off x="(-?\d+)" y="(-?\d+)"/.exec(sp);if(!o)return sp;var px=+o[1],py=+o[2];if(py>6200000)return sp;
+   var dalam=frames.some(function(f){return px>=f.x&&px<=f.x+f.w&&py>=f.y&&py<=f.y+f.h;});if(!dalam)return sp;ch=true;bersih++;return '';});
+  if(ch)zip.file(inf.file,sx2);}
+ ringkas.labelDikosongkan=bersih;
+ ringkas.kosong=n;ringkas.slideDisembunyikan=sembunyi;}
+/* ---------- utama ---------- */
+API.buat=async function(JSZip,zip,XLSX,buf,opt){
+ /* opt: {kode,titulo,labels,nama,kodeLOR2,kodeLOR4,tahun,bulan, cache:{}(opsional, dipakai bersama antar cabang)} */
+ var ringkas={catatan:[],kode:opt.kode};opt.titulo=opt.titulo||opt.kode;var cache=opt.cache||{};opt.cache=cache;cache.sheets=cache.sheets||{};
+ var lamaCache={};var cf=Object.keys(zip.files).filter(function(n){return /^ppt\/charts\/chart\d+\.xml$/.test(n);});
+ for(var i=0;i<cf.length;i++)lamaCache[cf[i]]=await zip.file(cf[i]).async('string');
+ var lama=await deteksiLapLama(zip);var namaLama=await namaCabangLama(zip);ringkas.lamaDeteksi=lama;
+ var peta=await petaDeck(zip);
+ var g=await LC.perbaruiGrafik(JSZip,zip,XLSX,buf,{mode:'geser',tahun:opt.tahun,bulan:opt.bulan,cabang:opt.titulo,ytd:true,cacheSheets:cache.sheets});
+ ringkas.grafik={chart:g.chart,hilang:g.hilang,catatan:g.catatan.length};
+ var perlu=['Progres Stok R2','Progres Stok R4','LOR','R2 LOR','R4 LOR','Rekap Stok Motor','Rekap Stok Mobil','Rekap Stok Motor 2025','Rekap Stok Mobil 2025'].concat(LABEL_SHEETS).concat(['Stock Per Tahun Tarik','Tipe Per Cabang All','Tipe Per Cabang Per Tahun Tarik']);
+ var wb0=XLSX.read(buf,{type:'array',bookSheets:true});var miss=[];perlu.forEach(function(p){var f=wb0.SheetNames.filter(function(n){return norm(n).toLowerCase()===p.toLowerCase();})[0];if(f&&!cache.sheets[norm(f).toLowerCase()])miss.push(f);});
+ if(miss.length){var wbx=XLSX.read(buf,{type:'array',sheets:miss});miss.forEach(function(n){cache.sheets[norm(n).toLowerCase()]=wbx.Sheets[n];});}
+ var wbs=cache.sheets;
+ var ada=API.deteksiBagian(XLSX,wbs,opt);ringkas.ada=ada;
+ await segarkanLabel(zip,wbs,opt,XLSX,ringkas);
+ await kosongkanBagian(zip,peta,lamaCache,ada,ringkas);
+ await totalDariBatang(zip,peta,lamaCache,ringkas);
+ await turunanTotal(zip,peta,lamaCache,ringkas);
+ await pieTurunan(zip,peta,opt,lamaCache,ringkas);
+ if(ada.r2||ada.r4)await kategoriCabang(zip,wbs,opt,XLSX,lamaCache,ringkas);
+ await lorCabang(zip,wbs,opt,XLSX,lamaCache,ringkas);
+ try{ringkas.persen=await LC.perbaruiPersenKategori(zip);}catch(e){ringkas.catatan.push('persen kategori: '+e.message);}
+ await labelRasio(zip,peta,lamaCache,ringkas);
+ await totalUnitTipe(zip,peta,lamaCache,ringkas);
+ if(lama)await teksPeriode(zip,opt,lama,namaLama,ringkas);
+ return ringkas;};
+API.deteksiLapLama=deteksiLapLama;
+if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.LM=root.LM||{};root.LM.cabang=API;}
+})(typeof window!=='undefined'?window:this);
+
   var LMX = window.LM;
 
   function muatSkrip(url, ada) {
@@ -6682,6 +7038,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.LM=r
   var KUNCI_TPL = 'lpTemplatePptx', KUNCI_PETA = 'lpPetaManual';
 
   var tplBuf = null, tplNama = '', xlsData = null, xlsBuf = null, clData = null, hasil = null, peta = {};
+  var tplCabBuf = null, tplCabNama = '', KUNCI_TPLCAB = 'lpTemplateCabang', blobCab = null, namaZipCab = '';
   try { peta = JSON.parse(localStorage.getItem(KUNCI_PETA) || '{}'); } catch (e) { peta = {}; }
 
   function b64ke(buf) { var b = new Uint8Array(buf), s = '', k = 0x8000; for (var i = 0; i < b.length; i += k) s += String.fromCharCode.apply(null, b.subarray(i, i + k)); return btoa(s); }
@@ -6737,7 +7094,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.LM=r
     if (!/\.xls[xm]$/i.test(f.name)) { st('lpStXls', 'File harus berformat .xlsx', 'err'); return; }
     st('lpStXls', 'Membaca ' + f.name + ' ...');
     bacaFile(f, function (buf) {
-      try { xlsData = LMX.bacaExcel(window.XLSX, buf); xlsBuf = buf; st('lpStXls', f.name + ' terbaca. Dipakai untuk pengecekan, grafik, dan tabel tren.', 'ok'); }
+      try { xlsData = LMX.bacaExcel(window.XLSX, buf); xlsBuf = buf; cekCab(); st('lpStXls', f.name + ' terbaca. Dipakai untuk pengecekan, grafik, dan tabel tren.', 'ok'); }
       catch (e) { xlsData = null; xlsBuf = null; st('lpStXls', e.message, 'err'); }
     });
   });
@@ -6747,6 +7104,58 @@ if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.LM=r
     s.value = String(new Date().getMonth() + 1); $('lpTahun').value = new Date().getFullYear();
     try { var t = JSON.parse(localStorage.getItem(KUNCI_TPL) || 'null'); if (t && t.b64) setTemplate(keb64(t.b64), t.nama, false).catch(function () { }); } catch (e) { }
   })();
+
+  function cekCab() { var b = $('lpProsesCab'); if (b) b.disabled = !(tplCabBuf && xlsBuf && LMX.cabang); }
+  async function setTemplateCab(buf, nama, simpanLokal) {
+    await muatZip();
+    var zt = await window.JSZip.loadAsync(buf);
+    var nSlide = Object.keys(zt.files).filter(function (n) { return /^ppt\/slides\/slide\d+\.xml$/.test(n); }).length;
+    var nGrafik = Object.keys(zt.files).filter(function (n) { return /^ppt\/charts\/chart\d+\.xml$/.test(n); }).length;
+    if (!nGrafik) { tplCabBuf = null; st('lpStCab', 'PERINGATAN: ' + nama + ' tidak punya grafik, jadi bukan template cabang yang dimaksud.', 'err'); cekCab(); return; }
+    tplCabBuf = buf; tplCabNama = nama;
+    if (simpanLokal) { try { localStorage.setItem(KUNCI_TPLCAB, JSON.stringify({ nama: nama, b64: b64ke(buf) })); } catch (e) { } }
+    st('lpStCab', 'Template cabang siap: ' + nama + ' (' + nSlide + ' slide, ' + nGrafik + ' grafik)' + (simpanLokal ? ', tersimpan di browser ini' : ', diambil dari penyimpanan browser'), 'ok');
+    cekCab();
+  }
+  pasangDrop('lpDropCab', 'lpFileCab', function (f) {
+    st('lpStCab', 'Membaca ' + f.name + ' ...');
+    var r = new FileReader();
+    r.onload = function () { setTemplateCab(r.result, f.name, true).catch(function (e) { st('lpStCab', e.message, 'err'); }); };
+    r.readAsArrayBuffer(f);
+  });
+  try { var tc = JSON.parse(localStorage.getItem(KUNCI_TPLCAB) || 'null'); if (tc && tc.b64) setTemplateCab(keb64(tc.b64), tc.nama, false).catch(function () { }); } catch (e) { }
+  async function prosesCab() {
+    var btn = $('lpProsesCab'); btn.disabled = true; st('lpStCabProses', 'Menyiapkan ...');
+    try {
+      await muatZip();
+      var bulan = +$('lpBulan').value, tahun = +$('lpTahun').value || new Date().getFullYear();
+      var daftar = LMX.cabang.daftarCabang(), z = new window.JSZip(), cache = {}, ok = 0, lewati = [], cat = [];
+      for (var i = 0; i < daftar.length; i++) {
+        var e = daftar[i];
+        st('lpStCabProses', 'Membuat ' + e.nama + ' (' + (i + 1) + ' dari ' + daftar.length + ') ...');
+        await new Promise(function (r) { setTimeout(r, 20); });
+        var zip = await window.JSZip.loadAsync(tplCabBuf);
+        var opt = { kode: e.kode, nama: e.nama, labels: e.labels, titulo: e.titulo, kodeLOR2: e.kodeLOR2, kodeLOR4: e.kodeLOR4, tahun: tahun, bulan: bulan, cache: cache };
+        var r = await LMX.cabang.buat(window.JSZip, zip, window.XLSX, xlsBuf, opt);
+        if (!r.ada.r2 && !r.ada.r4) { lewati.push(e.nama); continue; }
+        var buf = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+        z.file(aman(e.nama + ' Laporan Meeting ' + LMX.BLN3[bulan - 1] + ' ' + tahun) + '.pptx', buf); ok++;
+        var bag = (r.ada.r2 ? 'R2' : '') + (r.ada.r2 && r.ada.r4 ? ' + ' : '') + (r.ada.r4 ? 'R4' : '');
+        var cb = []; (r.catatan || []).forEach(function (c) { c = String(c).replace(/^ppt\/charts\/chart\d+\.xml: /, ''); if (!/label rasio template/.test(c) && cb.indexOf(c) < 0) cb.push(c); });
+        cat.push(e.nama + ' [' + e.kode + ']: data ' + bag + (r.slideDisembunyikan && r.slideDisembunyikan.length ? '; slide disembunyikan (tidak ada data): ' + r.slideDisembunyikan.join(', ') : '') + (cb.length ? '; catatan: ' + cb.slice(0, 3).join(' | ') : ''));
+      }
+      if (!ok) throw new Error('Tidak ada cabang yang datanya ditemukan di Excel Format Lap Meeting AYDA.');
+      var tx = 'PPT per cabang - ' + LMX.BLN3[bulan - 1] + ' ' + tahun + '\r\n\r\n' + cat.join('\r\n') + (lewati.length ? '\r\n\nTidak dibuat (tidak ada data di Excel): ' + lewati.join(', ') : '') +
+        '\r\n\nTidak diperbarui otomatis (tidak ada sumbernya di Excel): teks catatan di slide status (Update tanggal, Menunggu persetujuan, Sudah pengajuan harga ke HO, Terjual, Unit Titip, dll). Cek manual. Pembagian status di slide status dihitung dari kolom MUTASI di sheet Rekap Stok.';
+      z.file('Catatan.txt', tx);
+      blobCab = await z.generateAsync({ type: 'blob', compression: 'STORE' });
+      namaZipCab = aman('PPT Cabang ' + LMX.BLN3[bulan - 1] + ' ' + tahun) + '.zip';
+      simpan(blobCab, namaZipCab);
+      st('lpStCabProses', 'Selesai: ' + ok + ' cabang dibuat' + (lewati.length ? ', ' + lewati.length + ' dilewati karena tidak ada data' : '') + '. File ZIP sudah diunduh (berisi Catatan.txt).', 'ok');
+    } catch (e) { st('lpStCabProses', 'Gagal: ' + (e && e.message || e), 'err'); }
+    cekCab();
+  }
+  $('lpProsesCab').onclick = prosesCab;
 
   async function proses() {
     var btn = $('lpProses'); btn.disabled = true; st('lpStProses', 'Membuat laporan ...');
@@ -30467,6 +30876,7 @@ body.cmd .dk-hero { background: linear-gradient(120deg, #1a1210 0%, #3a2418 70%,
 body.dark .mnav button.aktif, body.cmd .mnav button.aktif { color: var(--rd-gold); }
 body.dark .mnav button.aktif .mnav-ikon, body.cmd .mnav button.aktif .mnav-ikon { background: rgba(240, 180, 41, .16); }
 .side-foot .theme-toggle .aktif, .side-foot .theme-toggle button.aktif, .side-foot .theme-toggle .active { background: var(--rd-gold) !important; color: var(--rd-navy) !important; }
+
 </style>
 </body>
 </html>
