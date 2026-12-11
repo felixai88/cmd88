@@ -5417,11 +5417,11 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
       </style>
 
       <div class="ua-card">
-        <h3>1 &middot; Upload Excel pengajuan lelang</h3>
-        <p class="ua-ket">Maksimal 10 file .xlsx sekaligus (hasil menu Harga Terbentuk yang sudah diisi harga persetujuan HO). Sheet LELANG yang dipakai dipilih dari kode R2 / R4 di nama file.</p>
+        <h3>1 &middot; Upload Excel pengajuan (lelang atau ready)</h3>
+        <p class="ua-ket">Maksimal 10 file .xlsx sekaligus (hasil menu Harga Terbentuk yang sudah diisi harga persetujuan HO). File LELANG (kode LLG, sheet LELANG R2/R4) dan READY (kode OTR, sheet FORMAT R2/R4) dikenali otomatis dari nama file; sheet yang dipakai dipilih dari kode R2 / R4.</p>
         <div class="ua-drop" id="uaDrop">Tarik file Excel ke sini, atau klik untuk memilih<input type="file" id="uaFile" accept=".xlsx" multiple hidden></div>
         <div class="ua-st" id="uaStFile"></div>
-        <div class="ua-wrap" id="uaWrapFile" style="display:none"><table><thead><tr><th><input type="checkbox" id="uaPilihSemua" checked></th><th>File</th><th>Sheet</th><th>Kat</th><th>Cabang</th><th>Unit</th><th>Keterangan</th><th></th></tr></thead><tbody id="uaBodyFile"></tbody></table></div>
+        <div class="ua-wrap" id="uaWrapFile" style="display:none"><table><thead><tr><th><input type="checkbox" id="uaPilihSemua" checked></th><th>File</th><th>Sheet</th><th>Jenis</th><th>Cabang</th><th>Unit</th><th>Keterangan</th><th></th></tr></thead><tbody id="uaBodyFile"></tbody></table></div>
         <div class="ua-row"><button class="ua-btn abu" id="uaBtnKosong" style="display:none">Kosongkan daftar</button></div>
       </div>
 
@@ -5440,7 +5440,7 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
 
       <div class="ua-card">
         <h3>3 &middot; File Excel untuk cabang</h3>
-        <p class="ua-ket">Format mengikuti contoh cabang: hanya satu sheet LELANG, tanpa kolom harga TERENDAH dan LOR, tanpa tabel di bawah baris TOTAL, rumus yang bergantung sheet lain diganti nilainya. Satu file keluar untuk tiap file yang dicentang; bila lebih dari satu, dikemas dalam ZIP.</p>
+        <p class="ua-ket">Format mengikuti contoh cabang: hanya satu sheet (LELANG atau FORMAT, sesuai file), tanpa kolom harga TERENDAH dan LOR, tanpa tabel di bawah baris TOTAL, rumus yang bergantung sheet lain diganti nilainya. Satu file keluar untuk tiap file yang dicentang; bila lebih dari satu, dikemas dalam ZIP.</p>
         <div class="ua-row"><button class="ua-btn" id="uaBtnZip" disabled>Unduh file cabang</button></div>
         <div class="ua-st" id="uaStZip"></div>
       </div>
@@ -5474,18 +5474,30 @@ function ayAngkaKolom(h) { var n = 0; for (var i = 0; i < h.length; i++) n = n *
 function ayRentang(a) { var m = String(a).match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/); return m ? { c1: ayAngkaKolom(m[1]), r1: +m[2], c2: ayAngkaKolom(m[3]), r2: +m[4] } : null; }
 
 /* sheet LELANG yang dipakai: menurut R2/R4 di nama file, lalu nomor surat di A4, lalu sheet LELANG pertama yang berisi unit */
+function ayJenis(wb, namaFile) {
+  var nm = String(namaFile || '').toUpperCase();
+  if (/(^|[^A-Z0-9])OTR([^A-Z0-9]|$)/.test(nm)) return 'READY';
+  if (/(^|[^A-Z0-9])(LLG|LELANG)([^A-Z0-9]|$)/.test(nm)) return 'LELANG';
+  return wb.worksheets.some(function (w) { return /LELANG/i.test(w.name); }) ? 'LELANG' : 'READY';
+}
+function ayNomorSurat(ws) {
+  for (var r = 1; r <= 4; r++) { var t = ayTeks(ws.getCell(r, 1)); if (/NO\.?\s*\d/i.test(t)) return t; }
+  return ayTeks(ws.getCell('A4'));
+}
 function ayPilihSheet(wb, namaFile) {
   var nm = String(namaFile || '').toUpperCase();
+  var jenis = ayJenis(wb, namaFile);
   var kat = (nm.match(/(?:^|[^A-Z0-9])(R2|R4)(?:[^A-Z0-9]|$)/) || [])[1] || '';
   var no = (nm.match(/NO\.?\s*(\d{1,6})/) || [])[1] || '';
-  var kand = wb.worksheets.filter(function (w) { return /LELANG/i.test(w.name); });
+  var re = jenis === 'READY' ? /FORMAT|READY|OTR/i : /LELANG/i;
+  var kand = wb.worksheets.filter(function (w) { return re.test(w.name); });
   var ws = null;
   if (kat) ws = kand.filter(function (w) { return w.name.toUpperCase().indexOf(kat) >= 0; })[0] || null;
-  if (!ws && no) ws = kand.filter(function (w) { return new RegExp('(^|[^0-9])0*' + no + '([^0-9]|$)').test(ayTeks(w.getCell('A4'))); })[0] || null;
+  if (!ws && no) ws = kand.filter(function (w) { return new RegExp('(^|[^0-9])0*' + no + '([^0-9]|$)').test(ayNomorSurat(w)); })[0] || null;
   if (!ws) ws = kand[0] || null;
-  if (!ws) throw new Error('Sheet LELANG tidak ditemukan.');
+  if (!ws) throw new Error(jenis === 'READY' ? 'Sheet FORMAT R2/R4 (ready) tidak ditemukan.' : 'Sheet LELANG tidak ditemukan.');
   if (!kat) kat = (ws.name.toUpperCase().match(/R[24]/) || [''])[0];
-  return { ws: ws, kategori: kat };
+  return { ws: ws, kategori: kat, jenis: jenis };
 }
 
 function ayPeta(ws) {
@@ -5538,7 +5550,7 @@ function ayBacaUnit(wb, namaFile) {
     if (!kon) continue;
     var tahun = g('tahun');
     out.push({
-      cabang: ayCabangDariNama(namaFile), no_kontrak: kon, kategori: pil.kategori,
+      cabang: ayCabangDariNama(namaFile), no_kontrak: kon, kategori: pil.kategori, jenis: pil.jenis,
       nama: String(g('nama') == null ? '' : g('nama')).trim(), plat: String(g('plat') == null ? '' : g('plat')).trim(),
       type: String(g('type') == null ? '' : g('type')).trim(), tahun: tahun == null ? '' : tahun,
       warna: String(g('warna') == null ? '' : g('warna')).trim(), kode: String(g('kode') == null ? '' : g('kode')).trim(),
@@ -5548,7 +5560,7 @@ function ayBacaUnit(wb, namaFile) {
       harga_terendah: p.terendah ? ayAngka(ayVal(ws.getCell(r, p.terendah))) : null
     });
   }
-  return { sheet: ws.name, kategori: pil.kategori, cabang: ayCabangDariNama(namaFile), nomorSurat: ayTeks(ws.getCell('A4')), units: out };
+  return { sheet: ws.name, kategori: pil.kategori, jenis: pil.jenis, cabang: ayCabangDariNama(namaFile), nomorSurat: ayNomorSurat(ws), units: out };
 }
 
 /* ubah workbook (sudah di-load) menjadi versi cabang: satu sheet LELANG, tanpa kolom di kanan "HARGA YANG DISETUJUI"
@@ -5575,7 +5587,11 @@ function ayJadikanCabang(wb, namaFile) {
   /* 2) lepas merge yang keluar dari kolom terakhir atau masuk ke bawah TOTAL */
   ws.model.merges.slice().forEach(function (a) {
     var m = ayRentang(a); if (!m) return;
-    if (m.c2 > keep || m.r1 > total) ws.unMergeCells(a);
+    if (m.c2 > keep || m.r1 > total) {
+      ws.unMergeCells(a);
+      /* judul surat di atas tabel (satu baris, mulai dari kolom depan) dipendekkan sampai kolom terakhir, bukan dibuang */
+      if (m.r1 === m.r2 && m.r1 < p.hr && m.c1 <= keep && m.r1 <= total && m.c2 > keep && m.c1 < keep) ws.mergeCells(m.r1, m.c1, m.r2, keep);
+    }
   });
   /* 3+4+5) buang kolom di kanan dan baris di bawah TOTAL sampai habis (spliceRows/Columns ExcelJS tidak menghapus ekor, jadi dipotong langsung) */
   ws._rows.length = Math.min(ws._rows.length, total);
@@ -5599,8 +5615,9 @@ function ayJadikanCabang(wb, namaFile) {
   try { wb.definedNames.model = []; } catch (e) { }
   if (p.kat) ws.getColumn(p.kat).hidden = true;     /* kolom F.M / S.M disembunyikan seperti contoh */
   ws.pageSetup.printArea = 'A1:' + ayHuruf(keep) + total;
+  try { (wb.views || []).forEach(function (v) { v.activeTab = 0; v.firstSheet = 0; }); (ws.views || []).forEach(function (v) { v.tabSelected = true; }); } catch (e) { }
   wb.calcProperties = { fullCalcOnLoad: true };
-  return { kategori: pil.kategori, units: total - p.mulai };
+  return { kategori: pil.kategori, jenis: pil.jenis, units: total - p.mulai };
 }
 
   /* ---------- pemuat pustaka (dimuat saat dibutuhkan) ---------- */
@@ -5648,7 +5665,7 @@ function ayJadikanCabang(wb, namaFile) {
         if (tanpaHarga) { ket += ' · ' + tanpaHarga + ' unit belum ada harga disetujui'; kls = 'warn'; }
       }
       return '<tr data-id="' + f.id + '"><td><input type="checkbox" data-pilih="1"' + (f.pilih ? ' checked' : '') + (f.galat || !i ? ' disabled' : '') + '></td>' +
-        '<td class="n">' + esc(f.nama) + '</td><td class="n">' + esc(i ? i.sheet : '') + '</td><td>' + esc(i ? i.kategori : '') + '</td><td>' + esc(i ? i.cabang : '') + '</td>' +
+        '<td class="n">' + esc(f.nama) + '</td><td class="n">' + esc(i ? i.sheet : '') + '</td><td>' + esc(i ? (i.jenis + ' ' + i.kategori) : '') + '</td><td>' + esc(i ? i.cabang : '') + '</td>' +
         '<td class="r">' + (i ? i.units.length : '') + '</td><td class="' + kls + '">' + esc(ket) + '</td>' +
         '<td class="n"><button class="ua-btn abu kecil" data-unduh="1"' + (f.galat || !i ? ' disabled' : '') + '>Unduh</button> <button class="ua-btn abu kecil" data-hapus="1">Hapus</button></td></tr>';
     }).join('');
@@ -5784,6 +5801,7 @@ function ayJadikanCabang(wb, namaFile) {
 })();
 </script>
     </div>
+
 
     <!-- ===== PENAWARAN BIDDER (HO) ===== -->
     <div id="tabPenawaran" class="tab-content">
@@ -9537,7 +9555,7 @@ const JUDUL_TAB = {
   tabListHarga:      ["List Harga", "Daftar harga memo, tertinggi, terendah, dan peninjauan"],
   tabHargaAyda:      ["Harga AYDA", "Harga tertinggi, terendah, peninjauan, dan surat konfirmasi"],
   tabPenawaran: ["Penawaran Bidder", "Memo penawaran lelang unit ke bidder, jadi Excel dan PDF"],
-  tabUploadAyda: ["Upload Excel AYDA", "Isi sheet HARGA dari Excel pengajuan lelang, lalu buat file untuk cabang"],
+  tabUploadAyda: ["Upload Excel AYDA", "Isi sheet HARGA dari Excel pengajuan (lelang/ready), lalu buat file untuk cabang"],
   tabHargaTerbentuk: ["Harga Terbentuk", "Harga pasar dikurangi perbaikan dan depresiasi, siap jadi Excel pengajuan"],
   tabBastGudang:     ["Form BAST Gudang", "Serah terima unit ke gudang"],
   tabKelengkapan:    ["Kelengkapan Estimasi", "Estimasi, SP 1, dan SP 2 digabung dengan BAST gudang"],
