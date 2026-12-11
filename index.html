@@ -5836,7 +5836,7 @@ function ayJadikanCabang(wb, namaFile) {
       </style>
       <div class="lp-card">
         <h3>1. Template PowerPoint</h3>
-        <p class="lp-ket">Unggah sekali. Template disimpan di browser ini, jadi bulan depan cukup unggah Excel. Angka di PERIODE 2024/2025 dan kolom STOK READY dibiarkan seperti isi template.</p>
+        <p class="lp-ket">Unggah sekali. Template disimpan di browser ini, jadi bulan depan cukup unggah Excel. Hanya tabel komposisi per wilayah/cabang (R4 dan R2) yang diisi; slide lain dibiarkan. PERIODE 2024/2025 dan STOK READY dibiarkan seperti isi template, dan STOK READY untuk bulan baru dikosongkan.</p>
         <div class="lp-drop" id="lpDropPpt">Klik atau seret file template .pptx</div>
         <input type="file" id="lpFilePpt" accept=".pptx" hidden>
         <div class="lp-st" id="lpStPpt"></div>
@@ -5876,8 +5876,10 @@ function ayJadikanCabang(wb, namaFile) {
 (function(root){
 'use strict';
 var BLN=['JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI','JULI','AGUSTUS','SEPTEMBER','OCTOBER','NOVEMBER','DESEMBER'];
+var BLN3_EN=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 var BLN3=['JAN','FEB','MAR','APR','MEI','JUN','JUL','AGU','SEP','OKT','NOV','DES'];
-function idxBulan(s){s=String(s||'').trim().toUpperCase();var i=BLN.indexOf(s);if(i<0&&s==='OKTOBER')i=9;return i;}
+var BLN_EN=['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+function idxBulan(s){s=String(s||'').trim().toUpperCase();var i=BLN.indexOf(s);if(i<0)i=BLN_EN.indexOf(s);if(i<0&&s==='OKTOBER')i=9;return i;}
 function norm(s){return String(s==null?'':s).replace(/\s+/g,' ').trim();}
 function key(s){return norm(s).toUpperCase().replace(/[^A-Z0-9]/g,'');}
 function num(v){if(typeof v==='number')return v;var n=parseFloat(String(v==null?'':v).replace(/,/g,''));return isNaN(n)?0:n;}
@@ -5906,7 +5908,7 @@ var JUDUL={
  'BAGANBATU':{R4:'BBT',R2:'BBT'},'AIRMOLEK':{R4:'AMK',R2:'AMK'},'TALUKKUANTAN':{R4:'TLK',R2:'TLK'},
  'PANTONLABU':{R2:'PLB'},'KUTACANE':{R2:'KTC'},'BLANGKEJEUREN':{R2:'BKJ'},'TAKENGON':{R2:'TKN'},
  'SIGLI':{R2:'SGL'},'BLANGPIDIE':{R2:'BPD'},'SIMEULUE':{R2:'SML'},'TAPAKTUAN':{R2:'TTN'},
- 'PEMATANGREBA':{R2:'PMR'},'KANDIS':{R4:'KDS',R2:'KDS'},'FLAMBOYAN':{R2:'FLM'}
+ 'KERINCI':{R4:'PKC',R2:'PKC'},'PEMATANGREBA':{R2:'PMR'},'KANDIS':{R4:'KDS',R2:'KDS'},'FLAMBOYAN':{R2:'FLM'}
 };
 /* wilayah: anggota blok Progres (untuk stok awal/tarik/tebus/akhir) */
 var WIL_PROG={
@@ -5998,7 +6000,8 @@ function setSel(tc,val){
  var p=mp[0],np;
  if(/<a:r>/.test(p)){
   var first=true;
-  np=p.replace(/<a:r>[\s\S]*?<\/a:r>/g,function(run){if(first){first=false;return run.replace(/<a:t>[^<]*<\/a:t>|<a:t\/>/,'<a:t>'+val+'</a:t>');}return '';});
+  np=p.replace(/<a:r>[\s\S]*?<\/a:r>/g,function(run){if(val==='')return '';if(first){first=false;return run.replace(/<a:t>[^<]*<\/a:t>|<a:t\/>/,'<a:t>'+val+'</a:t>');}return '';});
+  if(val===''){var zm=/<a:rPr[^>]*?\bsz="(\d+)"/.exec(p);if(zm){var ep='<a:endParaRPr sz="'+zm[1]+'"/>';if(/<a:endParaRPr/.test(np))np=np.replace(/<a:endParaRPr[^>]*?(?:\/>|>[\s\S]*?<\/a:endParaRPr>)/,ep);else np=np.replace('</a:p>',ep+'</a:p>');}}
  } else if(val===''){return tc;}
  else{
   var pr='',m1=/<a:endParaRPr([^>]*?)(\/>|>([\s\S]*?)<\/a:endParaRPr>)/.exec(p);
@@ -6013,14 +6016,22 @@ function pecahTabel(tblXml){
  var rows=[],re=/<a:tr\b[^>]*>[\s\S]*?<\/a:tr>/g,m;
  while((m=re.exec(tblXml))){var tr=m[0];var cells=[],rc=/<a:tc\b[^>]*?(?:\/>|>[\s\S]*?<\/a:tc>)/g,c;while((c=rc.exec(tr)))cells.push(c[0]);rows.push({xml:tr,cells:cells});}
  return rows;}
-function rakitTabel(tblXml,rows){
- var i=0;return tblXml.replace(/<a:tr\b[^>]*>[\s\S]*?<\/a:tr>/g,function(){var r=rows[i++];var x='',pos=0;r.cells.forEach(function(c,k){var at=r.xml.indexOf(r.orig[k],pos);x+=r.xml.slice(pos,at)+c;pos=at+r.orig[k].length;});return x+r.xml.slice(pos);});}
+function barisXml(r){var x='',pos=0;r.cells.forEach(function(c,k){var at=r.xml.indexOf(r.orig[k],pos);x+=r.xml.slice(pos,at)+c;pos=at+r.orig[k].length;});return x+r.xml.slice(pos);}
+function rakitTabel(tblXml,rows,skala){var fs=skala;
+ var a=tblXml.indexOf('<a:tr'),b=tblXml.lastIndexOf('</a:tr>')+7;
+ var out=rows.map(function(r){var x=barisXml(r);if(fs!==1)x=x.replace(/\bsz="(\d+)"/g,function(m,z){return 'sz="'+Math.max(700,Math.round(z*fs/100)*100)+'"';});if(skala!==1)x=x.replace(/^<a:tr\b([^>]*?)\bh="(\d+)"/,function(m,pre,h){return '<a:tr'+pre+'h="'+Math.max(1,Math.round(h*skala))+'"';});return x;}).join('');
+ return tblXml.slice(0,a)+out+tblXml.slice(b);}
 function ribuan(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
 function pct(n,t){return t>0?Math.round(n/t*100)+'%':'0%';}
 
 /* ---- isi satu tabel ---- */
 function isiTabel(tblXml,D,sec,blok,tahun,bulanLap){
  var rows=pecahTabel(tblXml);rows.forEach(function(r){r.orig=r.cells.slice();});
+ var nAwal=rows.length,tambah=0;
+ (function(){var last=-1,iTot=-1;rows.forEach(function(r,i){var l=teksSel(r.cells[0]||'');if(idxBulan(l)>=0)last=i;if(l.toUpperCase()==='TOTAL')iTot=i;});
+  if(last<0)return;var lm=idxBulan(teksSel(rows[last].cells[0]));var en=BLN_EN.indexOf(teksSel(rows[last].cells[0]).toUpperCase())>=0&&BLN.indexOf(teksSel(rows[last].cells[0]).toUpperCase())<0;
+  for(var m=lm+1;m<bulanLap;m++){var si2=last+tambah-1;var src=(si2>=0&&idxBulan(teksSel(rows[si2].cells[0]))>=0)?rows[si2]:rows[last+tambah];var nr={xml:src.xml,cells:src.cells.slice(),orig:src.orig.slice()};
+   nr.cells[0]=setSel(nr.cells[0],(en?BLN_EN:BLN)[m]);nr.cells[2]=setSel(nr.cells[2],'');rows.splice(last+tambah+1,0,nr);tambah++;}})();
  var ganti=0,beda=0,tot={tarik:0,tebus:0,credit:0,cash:0,lelang:0,other:0,total:0},nBln=0;
  function set(r,ci,v){var c=r.cells[ci];if(c==null)return;if(teksSel(c)!==String(v))beda++;var baru=setSel(c,String(v));if(baru!==c){r.cells[ci]=baru;}ganti++;}
  var rTotal=null,rRata=null;
@@ -6049,7 +6060,7 @@ function isiTabel(tblXml,D,sec,blok,tahun,bulanLap){
   set(rRata,5,av(tot.credit));set(rRata,6,pct(tot.credit,tot.total));set(rRata,7,av(tot.cash));set(rRata,8,pct(tot.cash,tot.total));
   set(rRata,9,av(tot.lelang));set(rRata,10,pct(tot.lelang,tot.total));set(rRata,11,av(tot.other));set(rRata,12,pct(tot.other,tot.total));set(rRata,13,av(tot.total));
  }
- return {xml:rakitTabel(tblXml,rows),terisi:nBln,sel:ganti,beda:beda};}
+ return {xml:rakitTabel(tblXml,rows,tambah?nAwal/rows.length:1),terisi:nBln,sel:ganti,beda:beda,barisTambah:tambah};}
 
 /* ---- seluruh deck ---- */
 function judulTabel(tblXml){var r=pecahTabel(tblXml);return r.length?teksSel(r[0].cells[0]||''):'';}
@@ -6067,12 +6078,13 @@ async function isiDeck(JSZip,pptBuf,D,opt){
  var pres=await zip.file('ppt/presentation.xml').async('string');
  var rels=await zip.file('ppt/_rels/presentation.xml.rels').async('string');
  var slides=urutanSlide(Object.keys(zip.files),pres,rels);
- var tahun=opt.tahun,bulan=opt.bulan,lap=[],tabel=[];
+ var tahun=opt.tahun,bulan=opt.bulan,lap=[],tabel=[];if(opt.inggris===undefined)opt.inggris=null;
  for(var si=0;si<slides.length;si++){
   var xml=await zip.file(slides[si]).async('string');
   var sek=seksiSlide(xml);
+  if(opt.inggris===null&&/<a:t>(?:AUG|OCT|MAY|DEC) ?\d*<\/a:t>|<a:t>(?:JULY|AUGUST|OCTOBER|MAY|JUNE)<\/a:t>/.test(xml))opt.inggris=true;
   var baru=xml.replace(/<p:graphicFrame>[\s\S]*?<\/p:graphicFrame>/g,function(gf){
-   if(!/<a:tbl>/.test(gf))return gf;
+   if(!/<a:tbl>/.test(gf)||!/STOK AWAL/.test(gf)||!/STOK AKHIR/.test(gf))return gf;
    var j=judulTabel(gf),jk=key(j);
    var item={slide:si+1,seksi:sek,judul:j,status:'',blok:null};
    var ov=(opt.peta||{})[(sek||'')+'|'+jk];
@@ -6082,42 +6094,58 @@ async function isiDeck(JSZip,pptBuf,D,opt){
    var h=isiTabel(gf,D,sek,blok,tahun,bulan);item.blok=blok;item.terisi=h.terisi;item.beda=h.beda;item.status=h.terisi?'terisi':'tidak ada data bulan ini';tabel.push(item);return h.xml;
   });
   /* label periode di judul slide */
-  baru=baru.replace(/(<a:t>)(?:JAN|FEB|MAR|APR|MEI|JUN|JUL|AGU|SEP|OKT|NOV|DES)( \d{4})(<\/a:t>)/g,function(a,b,c,d){return b+BLN3[bulan-1]+' '+tahun+d;});
+  baru=baru.replace(/<a:t>(?:JAN|FEB|MAR|APR|MEI|MAY|JUN|JUL|AGU|AUG|SEP|OKT|OCT|NOV|DES|DEC)( \d{4}| )<\/a:t>/g,function(a,sp){return '<a:t>'+(opt.inggris?BLN3_EN:BLN3)[bulan-1]+(sp===' '?' ':' '+tahun)+'</a:t>';});
   zip.file(slides[si],baru);
  }
  return {zip:zip,tabel:tabel,slides:slides};}
 
 
 /* ---- satu file per cabang: 1 slide, tabel R4 di atas, tabel R2 di bawah ---- */
-var KANON={'BIREUN':'BIREUEN','PKERINCI':'PANGKALANKERINCI'};
+var KANON={'BIREUN':'BIREUEN','PKERINCI':'PANGKALANKERINCI','KERINCI':'PANGKALANKERINCI'};
 function tabelDariDeck(xml,sek){return null;}
-function judulBaru(tbl,t){var rows=pecahTabel(tbl);if(!rows.length)return tbl;var c0=rows[0].cells[0];var n=setSel(c0,t);var r0=rows[0].xml.replace(c0,function(){return n;});return tbl.replace(rows[0].xml,function(){return r0;});}
+function judulBaru(tbl,t){var rows=pecahTabel(tbl);if(!rows.length)return tbl;var c0=rows[0].cells[0];var n=setSel(c0,t);n=n.replace(/^<a:tc\b[^>]*?(\/?>)/,function(m,e){return '<a:tc gridSpan="5"'+e;});var r0=rows[0].xml.replace(c0,function(){return n;});rows[0].cells.slice(1,5).forEach(function(cc){var c2=cc.replace(/^<a:tc\b[^>]*?(\/?>)/,function(m,e){return '<a:tc hMerge="1"'+e;});r0=r0.replace(cc,function(){return c2;});});return tbl.replace(rows[0].xml,function(){return r0;});}
+function cyFrame(gf){var m=/<p:xfrm>[\s\S]*?<a:ext cx="\d+" cy="(\d+)"/.exec(gf);return m?+m[1]:0;}
 function posisiY(gf){var m=/<a:off x="\d+" y="(\d+)"\/>/.exec(gf);return m?+m[1]:0;}
 function jmlBaris(gf){return (gf.match(/<a:tr\b/g)||[]).length;}
+
+async function buangYatim(z){
+ var ok={},q=['_rels/.rels'];ok['_rels/.rels']=1;
+ function dirDari(p){var i=p.lastIndexOf('/');return i<0?'':p.slice(0,i+1);}
+ function selesai(base,t){var parts=(t.charAt(0)==='/'?t.slice(1):base+t).split('/'),o=[];parts.forEach(function(x){if(x==='..')o.pop();else if(x!=='.'&&x!=='')o.push(x);});return o.join('/');}
+ while(q.length){var rp=q.pop();var f=z.file(rp);if(!f)continue;var x=await f.async('string');
+  var partDir=rp.indexOf('_rels/')>=0?rp.slice(0,rp.lastIndexOf('_rels/')):'';
+  var re=/<Relationship [^>]*>/g,m;
+  while((m=re.exec(x))){var tg=/Target="([^"]+)"/.exec(m[0]);if(!tg||/TargetMode="External"/.test(m[0]))continue;
+   var t=selesai(partDir,tg[1]);if(ok[t])continue;ok[t]=1;
+   var relp=dirDari(t)+'_rels/'+t.slice(t.lastIndexOf('/')+1)+'.rels';if(z.file(relp)&&!ok[relp]){ok[relp]=1;q.push(relp);}}}
+ var ct=await z.file('[Content_Types].xml').async('string');
+ Object.keys(z.files).forEach(function(n){if(z.files[n].dir||n==='[Content_Types].xml'||ok[n])return;z.remove(n);
+  ct=ct.replace(new RegExp('<Override PartName="/'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'"[^>]*/>'),'');});
+ z.file('[Content_Types].xml',ct);}
 async function pecahPerCabang(JSZip,isiBuf,hasil,opt){
  var zip0=await JSZip.loadAsync(isiBuf);
  var pres=await zip0.file('ppt/presentation.xml').async('string');
  var rels=await zip0.file('ppt/_rels/presentation.xml.rels').async('string');
  var slides=urutanSlide(0,pres,rels);
- var grup={};var skel={};
+ var grup={};var skel=[];
  for(var si=0;si<slides.length;si++){
   var xml=await zip0.file(slides[si]).async('string');var sek=seksiSlide(xml);
   var frames=xml.match(/<p:graphicFrame>[\s\S]*?<\/p:graphicFrame>/g)||[];
   var tb=frames.filter(function(f){return /<a:tbl>/.test(f);});
-  if(tb.length===2){var n=jmlBaris(tb[0]);if(!skel[n]&&jmlBaris(tb[1])===n)skel[n]={file:slides[si],xml:xml,idx:si};}
+  if(tb.length===2){var cy0=cyFrame(tb[0]);skel.push({file:slides[si],xml:xml,idx:si,cy:cy0});}
   tb.forEach(function(gf){
    var j=judulTabel(gf),jk=key(j);if(jk==='ALLCABANG')return;
    var inf=hasil.tabel.filter(function(t){return t.slide===si+1&&t.judul===j&&t.status==='terisi';})[0];
    if(!inf)return;
    var kk=KANON[jk]||jk;var g=grup[kk]||(grup[kk]={nama:j,tabel:{}});
    if(j.length>g.nama.length)g.nama=j;
-   g.tabel[sek]=/<a:tbl>[\s\S]*<\/a:tbl>/.exec(gf)[0];g.baris=jmlBaris(gf);
+   g.tabel[sek]=/<a:tbl>[\s\S]*<\/a:tbl>/.exec(gf)[0];g.cy=cyFrame(gf);
   });
  }
  var out=[];
  var keys=Object.keys(grup);
  for(var gi=0;gi<keys.length;gi++){
-  var g=grup[keys[gi]];var sk=skel[g.baris]||skel[18];if(!sk)continue;
+  var g=grup[keys[gi]];var sk=skel.slice().sort(function(a,b){return Math.abs(a.cy-g.cy)-Math.abs(b.cy-g.cy);})[0];if(!sk)continue;
   var z=await JSZip.loadAsync(isiBuf);
   var fr=sk.xml.match(/<p:graphicFrame>[\s\S]*?<\/p:graphicFrame>/g).filter(function(f){return /<a:tbl>/.test(f);}).sort(function(a,b){return posisiY(a)-posisiY(b);});
   var x=sk.xml;
@@ -6126,7 +6154,7 @@ async function pecahPerCabang(JSZip,isiBuf,hasil,opt){
    if(tbl){tbl=judulBaru(tbl,g.nama+' - '+p[0]);x=x.replace(p[1],function(){return p[1].replace(/<a:tbl>[\s\S]*<\/a:tbl>/,function(){return tbl;});});}
    else x=x.replace(p[1],'');
   });
-  x=x.replace(/<a:t>R[24] BY REGION(?: JAN)? ?<\/a:t>|<a:t>R[24] BY REGION JAN <\/a:t>/g,function(){return '<a:t>R4 &amp; R2 JAN </a:t>';});
+  x=x.replace(/<a:t>R[24]\s+BY REGION(?: JAN)?\s*<\/a:t>/g,function(){return '<a:t>R4 &amp; R2 JAN </a:t>';});
   z.file(sk.file,x);
   /* buang slide lain */
   var ids=[],re=/<p:sldId [^>]*r:id="(rId\d+)"[^>]*\/>/g,m;var presXml=await z.file('ppt/presentation.xml').async('string');
@@ -6137,13 +6165,14 @@ async function pecahPerCabang(JSZip,isiBuf,hasil,opt){
   relsXml=relsXml.replace(/<Relationship [^>]*\/>/g,function(t){if(!/relationships\/slide"/.test(t))return t;return t.indexOf('Id="'+rid+'"')>=0?t:'';});
   slides.forEach(function(f){if(f===sk.file)return;z.remove(f);z.remove(f.replace('slides/','slides/_rels/')+'.rels');ctXml=ctXml.replace(new RegExp('<Override PartName="/'+f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'"[^>]*/>'),'');});
   z.file('ppt/presentation.xml',presXml);z.file('ppt/_rels/presentation.xml.rels',relsXml);z.file('[Content_Types].xml',ctXml);
+  await buangYatim(z);
   var buf=await z.generateAsync({type:'uint8array',compression:'DEFLATE'});
   out.push({nama:g.nama,buf:buf,r4:!!g.tabel.R4,r2:!!g.tabel.R2});
  }
  return out;}
 
 async function deteksiTahun(JSZip,buf){var z=await JSZip.loadAsync(buf);var f=Object.keys(z.files).filter(function(n){return /^ppt\/slides\/slide\d+\.xml$/.test(n);}).slice(0,6);for(var i=0;i<f.length;i++){var x=await z.file(f[i]).async('string');var m=/<a:t>(?:JAN|FEB|MAR|APR|MEI|JUN|JUL|AGU|SEP|OKT|NOV|DES) (\d{4})<\/a:t>|<a:t>(\d{4}) -<\/a:t>/.exec(x);if(m)return +(m[1]||m[2]);}return new Date().getFullYear();}
-var API={deteksiTahun:deteksiTahun,pecahPerCabang:pecahPerCabang,bacaExcel:bacaExcel,isiDeck:isiDeck,isiTabel:isiTabel,ambil:ambil,pecahTabel:pecahTabel,teksSel:teksSel,seksiSlide:seksiSlide,judulTabel:judulTabel,urutanSlide:urutanSlide,JUDUL:JUDUL,key:key,idxBulan:idxBulan,BLN3:BLN3,norm:norm};
+var API={BLN3_EN:BLN3_EN,deteksiTahun:deteksiTahun,pecahPerCabang:pecahPerCabang,bacaExcel:bacaExcel,isiDeck:isiDeck,isiTabel:isiTabel,ambil:ambil,pecahTabel:pecahTabel,teksSel:teksSel,seksiSlide:seksiSlide,judulTabel:judulTabel,urutanSlide:urutanSlide,JUDUL:JUDUL,key:key,idxBulan:idxBulan,BLN3:BLN3,norm:norm};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.LM=API;
 })(typeof window!=='undefined'?window:this);
 
@@ -6239,7 +6268,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=API;else root.LM=A
     var tdk = t.filter(function (x) { return x.status !== 'terisi'; });
     var beda = terisi.reduce(function (a, x) { return a + (x.beda || 0); }, 0);
     $('lpHasil').style.display = '';
-    $('lpRingkas').textContent = terisi.length + ' dari ' + t.length + ' tabel terisi dari Excel. ' + h.cab.length + ' file cabang/wilayah siap.\n' + beda + ' sel berbeda dari isi template (data Excel terbaru). Kolom STOK READY dan baris PERIODE 2024/2025 tetap seperti template.';
+    $('lpRingkas').textContent = terisi.length + ' dari ' + t.length + ' tabel terisi dari Excel. ' + h.cab.length + ' file cabang/wilayah siap.\n' + beda + ' sel berbeda dari isi template (data Excel terbaru). Kolom STOK READY dan baris PERIODE 2024/2025 tetap seperti template (STOK READY bulan baru kosong). Slide non-tabel-komposisi tidak diubah.';
     var tb = $('lpDaftar'); tb.innerHTML = '';
     h.cab.forEach(function (c, i) {
       var tr = document.createElement('tr');
