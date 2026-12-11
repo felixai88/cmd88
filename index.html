@@ -6566,7 +6566,12 @@ if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.LM=r
     tplBuf = buf; tplNama = nama;
     $('lpTahun').value = tahun;
     if (simpanLokal) { try { localStorage.setItem(KUNCI_TPL, JSON.stringify({ nama: nama, b64: b64ke(buf) })); } catch (e) { } }
-    st('lpStPpt', 'Template siap: ' + nama + (simpanLokal ? ' (tersimpan di browser ini)' : ' (dari penyimpanan browser)'), 'ok');
+    var zt = await window.JSZip.loadAsync(buf);
+    var nSlide = Object.keys(zt.files).filter(function (n) { return /^ppt\/slides\/slide\d+\.xml$/.test(n); }).length;
+    var nGrafik = Object.keys(zt.files).filter(function (n) { return /^ppt\/charts\/chart\d+\.xml$/.test(n); }).length;
+    var info = nSlide + ' slide, ' + nGrafik + ' grafik';
+    if (!nGrafik) st('lpStPpt', 'PERINGATAN: template ' + nama + ' (' + info + ') tidak punya grafik, jadi hanya tabel komposisi yang bisa terisi. Pastikan ini template yang benar (laporan_aug_2026.pptx, 102 slide), lalu unggah ulang jika salah.', 'err');
+    else st('lpStPpt', 'Template siap: ' + nama + ' (' + info + ')' + (simpanLokal ? ', tersimpan di browser ini' : ', diambil dari penyimpanan browser. Bukan template ini? Unggah ulang untuk menggantinya.'), 'ok');
     cekSiap();
   }
   function cekSiap() { $('lpProses').disabled = !(tplBuf && clData); }
