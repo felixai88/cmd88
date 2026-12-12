@@ -6714,6 +6714,75 @@ async function samakanTotalR4(zip){
   if(ubah)zip.file(f,y);}
  return {diganti:n,total:tot,komersil:kom,catatan:[]};}
 API.samakanTotalR4=samakanTotalR4;
+/* ===== Perbaikan v67: total di ujung batang horizontal, sumbu bulan, LOR (garis sambung, merah bila minus) ===== */
+function slideFrames(x,rx){var rmap={};(rx.match(/<Relationship [^>]*>/g)||[]).forEach(function(m){var i=/Id="([^"]+)"/.exec(m),t=/Target="([^"]+)"/.exec(m);if(i&&t&&/charts\/chart\d+\.xml/.test(t[1]))rmap[i[1]]='ppt/charts/'+/chart\d+\.xml/.exec(t[1])[0];});
+ var fr=[];(x.match(/<p:graphicFrame>[\s\S]*?<\/p:graphicFrame>/g)||[]).forEach(function(g){var rid=/<c:chart [^>]*r:id="([^"]+)"/.exec(g),of=/<a:off x="(-?\d+)" y="(-?\d+)"\/>\s*<a:ext cx="(\d+)" cy="(\d+)"\/>/.exec(g);if(rid&&of&&rmap[rid[1]])fr.push({cf:rmap[rid[1]],x:+of[1],y:+of[2],w:+of[3],h:+of[4]});});return fr;}
+function teksSp(sp){return (sp.match(/<a:t>[^<]*<\/a:t>/g)||[]).map(function(t){return unesc(t.replace(/<\/?a:t>/g,''));}).join('').trim();}
+async function totalBatang(zip){
+ var out={chart:0,kotak:0,catatan:[]};var sfs=Object.keys(zip.files).filter(function(n){return /^ppt\/slides\/slide\d+\.xml$/.test(n);});
+ for(var s=0;s<sfs.length;s++){var sf=sfs[s];var rf=zip.file(sf.replace('slides/','slides/_rels/')+'.rels');if(!rf)continue;var rx=await rf.async('string');var x=await zip.file(sf).async('string');var fr=slideFrames(x,rx);var ubahSlide=false;
+  for(var q=0;q<fr.length;q++){var f=fr[q];var cx=await zip.file(f.cf).async('string');
+   if(!/<c:barDir val="bar"\/>/.test(cx)||!/<c:grouping val="stacked"\/>/.test(cx)||/<c:lineChart>|<c:pie/.test(cx)||/TOTALBATANG/.test(cx))continue;
+   var sers=cx.match(/<c:ser>[\s\S]*?<\/c:ser>/g)||[];if(!sers.length)continue;
+   var cm=/<c:cat>[\s\S]*?<\/c:cat>/.exec(sers[0]);if(!cm)continue;var pc=/<c:ptCount val="(\d+)"/.exec(cm[0]);var n=pc?+pc[1]:0;if(n<1)continue;
+   var t=[];for(var k=0;k<n;k++)t.push(0);
+   sers.forEach(function(se){var vm=/<c:val>[\s\S]*?<\/c:val>/.exec(se);if(!vm)return;var re=/<c:pt idx="(\d+)"><c:v>([^<]*)<\/c:v>/g,m;while((m=re.exec(vm[0]))){var v=parseFloat(m[2]);if(isFinite(v)&&+m[1]<n)t[+m[1]]+=v;}});
+   var mx=Math.max.apply(null,t.concat([1]));var pad=Math.max(1,Math.round(mx*0.16*100)/100);
+   var idx=sers.length;var lbl='',pts='';
+   for(var k2=0;k2<n;k2++){var tk=Math.round(t[k2]*100)/100;if(tk===0)lbl+='<c:dLbl><c:idx val="'+k2+'"/><c:delete val="1"/></c:dLbl>';else lbl+='<c:dLbl><c:idx val="'+k2+'"/><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US" sz="1100" b="1"><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:rPr><a:t>'+tk+' Unit</a:t></a:r></a:p></c:rich></c:tx><c:dLblPos val="inBase"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbl>';pts+='<c:pt idx="'+k2+'"><c:v>'+pad+'</c:v></c:pt>';}
+   var ser='<c:ser><c:idx val="'+idx+'"/><c:order val="'+idx+'"/><c:tx><c:v> </c:v></c:tx><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr><c:invertIfNegative val="0"/><c:dLbls>'+lbl+'<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1100" b="1"><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:defRPr></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr><c:dLblPos val="inBase"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>'+cm[0]+'<c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="'+n+'"/>'+pts+'</c:numLit></c:val></c:ser><!--TOTALBATANG-->';
+   var li=cx.lastIndexOf('</c:ser>')+8;var nx=cx.slice(0,li)+ser+cx.slice(li);nx=nx.replace(/<c:tx><c:strRef>[\s\S]*?<c:pt idx="0"><c:v>([^<]*)<\/c:v>[\s\S]*?<\/c:strRef><\/c:tx>/g,'<c:tx><c:v>$1</c:v></c:tx>');
+   /* legenda: sembunyikan entri Total (indeks = urutan seri ke-idx) */
+   /* sumbu nilai: beri ruang untuk label */
+   var maxAx=Math.ceil((mx+pad*2.4)*10)/10;
+   nx=nx.replace(/(<c:valAx>[\s\S]*?<c:scaling>)([\s\S]*?)(<\/c:scaling>)/,function(a,b,c,d){c=c.replace(/<c:max val="[^"]*"\/>/,'').replace(/<c:min val="[^"]*"\/>/,'');var ori=/<c:orientation val="[^"]*"\/>/.exec(c);var o=ori?ori[0]:'<c:orientation val="minMax"/>';return b+'<c:orientation val="minMax"/>'.replace(/.*/,o)+'<c:max val="'+maxAx+'"/><c:min val="0"/>'+d;});
+   zip.file(f.cf,nx);out.chart++;
+   /* hapus kotak teks "N Unit" / angka statis di dalam bingkai grafik */
+   var M=150000;x=x.replace(/<p:sp>[\s\S]*?<\/p:sp>/g,function(sp){var tt=teksSp(sp);if(!/^\d+(\s*Unit)?$/i.test(tt))return sp;var of=/<a:off x="(-?\d+)" y="(-?\d+)"\/>\s*<a:ext cx="(\d+)" cy="(\d+)"\/>/.exec(sp);if(!of)return sp;var cxm=+of[1]+(+of[3])/2,cym=+of[2]+(+of[4])/2;if(cxm>=f.x-M&&cxm<=f.x+f.w+M&&cym>=f.y-M&&cym<=f.y+f.h+M){out.kotak++;ubahSlide=true;return '';}return sp;});}
+  if(ubahSlide)zip.file(sf,x);}
+ return out;}
+API.totalBatang=totalBatang;
+/* sumbu bulan: pendek "Jun-26" dan mendatar agar tidak terpotong "0…" */
+async function sumbuBulan(zip){
+ var files=Object.keys(zip.files).filter(function(n){return /^ppt\/charts\/chart\d+\.xml$/.test(n);});var n=0;
+ for(var i=0;i<files.length;i++){var cx=await zip.file(files[i]).async('string');var nx=cx;
+  nx=nx.replace(/<c:(dateAx|catAx)>[\s\S]*?<\/c:\1>/g,function(ax){var tg=/^<c:(\w+)>/.exec(ax)[1];if(tg==='catAx'&&!/<c:cat><c:numRef>[\s\S]*?<c:formatCode>[^<]*mmm[^<]*yy/i.test(cx))return ax;if(/<c:delete val="1"\/>/.test(ax))return ax;
+   var a=ax.replace(/<c:numFmt formatCode="[^"]*" sourceLinked="[01]"\/>/,'<c:numFmt formatCode="mmm\\-yy" sourceLinked="0"/>');a=a.replace(/(<c:txPr><a:bodyPr )rot="-?\d+"/,'$1rot="0"').replace(/(<a:defRPr [^>]*?)sz="\d+"/,'$1sz="900"');return a;});
+  nx=nx.replace(/(<c:cat><c:numRef>[\s\S]*?<c:formatCode>)[^<]*mmm[^<]*yy[^<]*(<\/c:formatCode>)/gi,'$1mmm\\-yy$2');
+  if(nx!==cx){zip.file(files[i],nx);n++;}}
+ return {chart:n};}
+API.sumbuBulan=sumbuBulan;
+/* garis % LOR: tiap bulan ada titik (kosong=0), sambung, 0% tertulis "0%", minus merah */
+async function garisLor(zip){
+ var files=Object.keys(zip.files).filter(function(n){return /^ppt\/charts\/chart\d+\.xml$/.test(n);});var n=0;
+ for(var i=0;i<files.length;i++){var cx=await zip.file(files[i]).async('string');if(!/<c:lineChart>/.test(cx))continue;var sers=cx.match(/<c:ser>[\s\S]*?<\/c:ser>/g)||[];var nx=cx;var ub=false;
+  sers.forEach(function(se){var vm=/<c:val><c:numRef><c:f>([^<]*)<\/c:f>/.exec(se);if(!vm||!/LOR/i.test(vm[1]))return;if(!/<c:formatCode>[^<]*%/.test(se))return;
+   var pc=/<c:val>[\s\S]*?<c:ptCount val="(\d+)"/.exec(se);var N=pc?+pc[1]:0;if(!N)return;var s2=se;
+   var ada={};var re=/<c:pt idx="(\d+)">/g,m;var valBlok=/<c:val>[\s\S]*?<\/c:val>/.exec(se)[0];while((m=re.exec(valBlok)))ada[+m[1]]=1;
+   var blk2=valBlok;var tambah='';for(var k=0;k<N;k++)if(!ada[k])tambah+='<c:pt idx="'+k+'"><c:v>0</c:v></c:pt>';
+   if(tambah){var semua=(valBlok.match(/<c:pt idx="\d+"><c:v>[^<]*<\/c:v><\/c:pt>/g)||[]).concat(tambah.match(/<c:pt idx="\d+"><c:v>[^<]*<\/c:v><\/c:pt>/g));semua.sort(function(a,b){return +/idx="(\d+)"/.exec(a)[1]-+/idx="(\d+)"/.exec(b)[1];});blk2=valBlok.replace(/(<c:pt idx="\d+"><c:v>[^<]*<\/c:v><\/c:pt>)+/,function(){return semua.join('');});}
+   if(!/<c:pt idx="\d+"/.test(valBlok))blk2=valBlok.replace(/(<c:ptCount val="\d+"\/>)/,'$1'+tambah);
+   s2=s2.replace(valBlok,function(){return blk2;});
+   var fm='0.00%;[Red]\\-0.00%;0%';
+   var negs=[];(blk2.match(/<c:pt idx="\d+"><c:v>[^<]*<\/c:v><\/c:pt>/g)||[]).forEach(function(pt){var mm=/idx="(\d+)"><c:v>([^<]*)</.exec(pt);if(parseFloat(mm[2])<0)negs.push(+mm[1]);});
+   s2=s2.replace(/<c:dLbls>([\s\S]*?)<\/c:dLbls>/,function(a,b){b=b.replace(/<c:numFmt [^>]*\/>/,'').replace(/<c:dLbl>[\s\S]*?<\/c:dLbl>/g,'');
+    var sp=/<c:spPr>[\s\S]*?<\/c:spPr>/.exec(b),tp=/<c:txPr>[\s\S]*?<\/c:txPr>/.exec(b);var pos=/<c:dLblPos val="[^"]*"\/>/.exec(b);
+    var merah='';if(negs.length&&tp){var tpr=tp[0].replace(/(<a:defRPr[^>]*>)<a:solidFill>[\s\S]*?<\/a:solidFill>/,'$1<a:solidFill><a:srgbClr val="FF0000"/></a:solidFill>');negs.forEach(function(k){merah+='<c:dLbl><c:idx val="'+k+'"/><c:numFmt formatCode="'+fm+'" sourceLinked="0"/>'+(sp?sp[0]:'')+tpr+(pos?pos[0]:'')+'<c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbl>';});}
+    return '<c:dLbls>'+merah+'<c:numFmt formatCode="'+fm+'" sourceLinked="0"/>'+b+'</c:dLbls>';});
+   nx=nx.replace(se,function(){return s2;});ub=true;});
+  if(ub){nx=nx.replace(/<c:dispBlanksAs val="[^"]*"\/>/,'<c:dispBlanksAs val="span"/>');zip.file(files[i],nx);n++;}}
+ return {chart:n};}
+API.garisLor=garisLor;
+/* teks minus pada slide LOR (timbangan, tabel "LOR %/nilai") jadi merah */
+async function merahkanMinus(zip){
+ var sfs=Object.keys(zip.files).filter(function(n){return /^ppt\/slides\/slide\d+\.xml$/.test(n);});var n=0;
+ for(var s=0;s<sfs.length;s++){var x=await zip.file(sfs[s]).async('string');if(!/LOR|LOSS ON/i.test(x.replace(/<[^>]+>/g,'')))continue;
+  var y=x.replace(/<a:p>[\s\S]*?<\/a:p>/g,function(p){var tt=(p.match(/<a:t>[^<]*<\/a:t>/g)||[]).map(function(t){return t.replace(/<\/?a:t>/g,'');}).join('').trim();if(!/^\(?\s*-\s?\d[\d.,]*\s*%?\s*\)?$/.test(tt))return p;
+   return p.replace(/<a:rPr([^>]*?)(\/>|>([\s\S]*?)<\/a:rPr>)/g,function(a,at,e,inner){inner=inner||'';var ln=/<a:ln[\s\S]*?<\/a:ln>/.exec(inner);var lnS=ln?ln[0]:'';var rest=inner.replace(lnS,'').replace(/<a:(solidFill|gradFill|noFill)[\s\S]*?<\/a:\1>|<a:noFill\/>/,'');return '<a:rPr'+at+'>'+lnS+'<a:solidFill><a:srgbClr val="FF0000"/></a:solidFill>'+rest+'</a:rPr>';});});
+  if(y!==x){zip.file(sfs[s],y);n++;}}
+ return {slide:n};}
+API.merahkanMinus=merahkanMinus;
+
 /* Slide "LOR AYDA R2/R4 WILAYAH ...": tiap sel = grafik batang (OS vs Harga Jual) + garis % LOR di atasnya.
    Disusun ulang jadi kisi seragam memenuhi slide; garis LOR dipasang seragam di atas batang (tidak menimpa judul cabang). */
 async function rapikanLorWilayah(zip){
@@ -7135,6 +7204,37 @@ async function kosongkanBagian(zip,peta,lamaCache,ada,ringkas){var n=0,sembunyi=
  ringkas.labelDikosongkan=bersih;
  ringkas.kosong=n;ringkas.slideDisembunyikan=sembunyi;}
 /* ---------- utama ---------- */
+
+/* ---------- pie tipe harus sama dengan total batang tipe di slide yang sama ---------- */
+async function selarasPieTipe(zip,ringkas){
+ var sfs=Object.keys(zip.files).filter(function(n){return /^ppt\/slides\/slide\d+\.xml$/.test(n);});var n=0;
+ var files=Object.keys(zip.files).filter(function(f){return /^ppt\/charts\/chart\d+\.xml$/.test(f);});
+ for(var i=0;i<files.length;i++){var cx=await zip.file(files[i]).async('string');if(/\$-?Infinity/.test(cx)){cx=cx.replace(/\$-Infinity/g,'$5').replace(/\$Infinity/g,'$2');zip.file(files[i],cx);}}
+ for(var s=0;s<sfs.length;s++){var rf=zip.file(sfs[s].replace('slides/','slides/_rels/')+'.rels');if(!rf)continue;var rx=await rf.async('string');var cs=(rx.match(/charts\/chart\d+\.xml/g)||[]).map(function(c){return 'ppt/'+c;});
+  var bars=[],pies=[];
+  for(var q=0;q<cs.length;q++){var x=await zip.file(cs[q]).async('string');
+   if(/<c:barDir val="bar"\/>/.test(x)&&!/TOTALBATANG/.test(x)){var ss=serList(x);if(!ss.length)continue;var cat=catSeri(ss[0]);if(!cat||cat.n<2)continue;var t=[];for(var k=0;k<cat.n;k++)t.push(0);ss.forEach(function(se){var v=valSeri(se);if(v)for(var k=0;k<cat.n;k++)t[k]+=(typeof v.v[k]==='number'?v.v[k]:0);});bars.push({cat:cat.v,t:t});}
+   else if(/<c:pie3?D?Chart>/.test(x)){pies.push({f:cs[q],x:x});}}
+  for(var b=0;b<bars.length;b++)for(var p=0;p<pies.length;p++){var pe=pies[p];var ss2=serList(pe.x);if(!ss2.length)continue;var pc=catSeri(ss2[0]);if(!pc||pc.n!==bars[b].cat.length)continue;
+   var sama=pc.v.every(function(v,k){var kn=function(z){return String(z).split('(')[0].trim().toLowerCase();};return kn(v)===kn(bars[b].cat[k]);});if(!sama)continue;
+   var pv=valSeri(ss2[0]);var beda=bars[b].t.some(function(t,k){return pv.v[k]!==t;});if(!beda)continue;
+   var nx=pe.x;ss2.forEach(function(se){nx=nx.replace(se,function(){return tulisVal(se,bars[b].t);});});
+   var tot=bars[b].t.reduce(function(a,c){return a+c;},0);nx=nx.replace(/(TOTAL\s*:?\s*)\d+/,'$1'+tot);
+   pe.x=nx;zip.file(pe.f,nx);n++;}}
+ ringkas.pieTipeSelaras=n;}
+/* ---------- KOMERSIL / PASSENGER dihitung dari data cabang sendiri (pie tipe R4) ---------- */
+async function komersilCabang(zip,ringkas){
+ var files=Object.keys(zip.files).filter(function(f){return /^ppt\/charts\/chart\d+\.xml$/.test(f);});var tot=null,kom=0;
+ for(var i=0;i<files.length&&tot===null;i++){var x=await zip.file(files[i]).async('string');if(!/<c:pie3?D?Chart>/.test(x))continue;var se=serList(x)[0];if(!se)continue;var cat=catSeri(se),v=valSeri(se);if(!cat||!v)continue;
+  if(!cat.v.some(function(c){return /pick ?up/i.test(String(c));})||!cat.v.some(function(c){return /datsun|mobilio|sigra|ayla|xenia/i.test(String(c));}))continue;
+  var t=0,k=0;cat.v.forEach(function(c,j){var val=typeof v.v[j]==='number'?v.v[j]:0;t+=val;if(/pick ?up|mikro ?bus|angkot/i.test(String(c)))k+=val;});tot=t;kom=k;}
+ if(tot===null){ringkas.catatan.push('KOMERSIL/PASSENGER: pie tipe R4 tidak ditemukan, teks tidak diubah');return;}
+ var sfs=Object.keys(zip.files).filter(function(n){return /^ppt\/slides\/slide\d+\.xml$/.test(n);});var n=0;
+ for(var s=0;s<sfs.length;s++){var x2=await zip.file(sfs[s]).async('string');if(!/KOMERSIL|PASSENGER/i.test(x2))continue;
+  var y=x2.replace(/<p:sp>[\s\S]*?<\/p:sp>/g,function(sp){var tt=(sp.match(/<a:t>[^<]*<\/a:t>/g)||[]).map(function(t){return unesc(t.replace(/<\/?a:t>/g,''));}).join('');var m=/^(\s*(?:PASSENGER|KOMERSIL)\s*:\s*)(\d+)(\s*Unit\s*\(\s*)([\d.]+)(\s*%?\s*\)\s*)$/i.exec(tt);if(!m)return sp;
+   var isK=/KOMERSIL/i.test(m[1]);var nn=isK?kom:tot-kom;var pr=tot>0?Math.round(nn/tot*100):0;var baru=m[1]+nn+m[3]+pr+'%)';var i2=0;n++;return sp.replace(/<a:t>[^<]*<\/a:t>/g,function(){return '<a:t>'+(i2++===0?esc(baru):'')+'</a:t>';});});
+  if(y!==x2)zip.file(sfs[s],y);}
+ ringkas.komersil={komersil:kom,passenger:tot-kom,teks:n};}
 API.buat=async function(JSZip,zip,XLSX,buf,opt){
  /* opt: {kode,titulo,labels,nama,kodeLOR2,kodeLOR4,tahun,bulan, cache:{}(opsional, dipakai bersama antar cabang)} */
  var ringkas={catatan:[],kode:opt.kode};opt.titulo=opt.titulo||opt.kode;var cache=opt.cache||{};opt.cache=cache;cache.sheets=cache.sheets||{};
@@ -7160,6 +7260,9 @@ API.buat=async function(JSZip,zip,XLSX,buf,opt){
  await labelRasio(zip,peta,lamaCache,ringkas);
  await totalUnitTipe(zip,peta,lamaCache,ringkas);
  if(lama)await teksPeriode(zip,opt,lama,namaLama,ringkas);
+ await selarasPieTipe(zip,ringkas);
+ await komersilCabang(zip,ringkas);
+ for(var fz of ['totalBatang','sumbuBulan','garisLor','merahkanMinus']){try{ringkas[fz]=await LC[fz](zip);}catch(e){ringkas.catatan.push(fz+': '+e.message);}}
  return ringkas;};
 API.deteksiLapLama=deteksiLapLama;
 if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.LM=root.LM||{};root.LM.cabang=API;}
@@ -7324,6 +7427,10 @@ if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.LM=r
         try{ extra.totalR4 = await C.samakanTotalR4(r.zip); }catch(e){ extra.totalR4={err:String(e)}; }
         try{ extra.lorWil = await C.rapikanLorWilayah(r.zip); }catch(e){ extra.lorWil={err:String(e)}; }
         try{ extra.stokTipe = await C.rapikanStokTipe(r.zip); }catch(e){ extra.stokTipe={err:String(e)}; }
+        try{ extra.totalBatang = await C.totalBatang(r.zip); }catch(e){ extra.totalBatang={err:String(e)}; }
+        try{ extra.sumbuBulan = await C.sumbuBulan(r.zip); }catch(e){ extra.sumbuBulan={err:String(e)}; }
+        try{ extra.garisLor = await C.garisLor(r.zip); }catch(e){ extra.garisLor={err:String(e)}; }
+        try{ extra.merahkanMinus = await C.merahkanMinus(r.zip); }catch(e){ extra.merahkanMinus={err:String(e)}; }
       }
       var full = await r.zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
       var cab = await LMX.pecahPerCabang(window.JSZip, full, r);
@@ -30778,8 +30885,7 @@ var UCNCR = (function () {
 })();
 
 </script>
-<style id="redesignV3">
-/* ==========================================================================
+<style id="redesignV3">/* ==========================================================================
    REDESIGN v3 — Navy / Putih / Abu / Gold
    Lapisan tambahan di atas gaya yang sudah ada. Tidak ada fungsi yang diubah.
    Tiga tema (Terang, Gelap, CMD) tetap berjalan.
@@ -31021,7 +31127,6 @@ body.cmd .dk-hero { background: linear-gradient(120deg, #1a1210 0%, #3a2418 70%,
 body.dark .mnav button.aktif, body.cmd .mnav button.aktif { color: var(--rd-gold); }
 body.dark .mnav button.aktif .mnav-ikon, body.cmd .mnav button.aktif .mnav-ikon { background: rgba(240, 180, 41, .16); }
 .side-foot .theme-toggle .aktif, .side-foot .theme-toggle button.aktif, .side-foot .theme-toggle .active { background: var(--rd-gold) !important; color: var(--rd-navy) !important; }
-
 </style>
 </body>
 </html>
