@@ -7688,6 +7688,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.LM=r
           <button class="cp-btn" id="cpMassalGo">Cek semua</button>
           <button class="cp-btn abu" id="cpMassalStop" disabled>Hentikan</button>
           <button class="cp-btn abu" id="cpMassalCsv" disabled>Unduh hasil (CSV)</button>
+          <button class="cp-btn abu" id="cpMassalPdf" disabled>Unduh hasil (PDF)</button>
         </div>
         <div class="cp-st" id="cpMassalSt"></div>
         <div class="cp-wrap" id="cpMassalWrap" style="display:none"><table id="cpMassalTbl"></table></div>
@@ -7740,9 +7741,10 @@ if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.LM=r
         h += "<div class='cp-sub'>Pajak yang harus dibayar</div>" + tabelKomp(d, "");
         h += "<div class='cp-wrap'><table><tr class='tot'><td>Total bayar</td><td class='r'>" + rp(d.total_bayar) + "</td></tr></table></div>";
         h += "<details><summary>Pajak sebelumnya (dibayar " + esc(d.tanggal_bayar_sebelumnya || "-") + ", total " + rp(d.total_sebelumnya) + ")</summary>" + tabelKomp(d, "_sebelumnya") + "</details>";
-        h += "<div class='cp-row'><button class='cp-btn abu kecil' id='cpSalin'>Salin ringkasan</button></div>";
+        h += "<div class='cp-row'><button class='cp-btn kecil' id='cpPdf'>Unduh PDF</button><button class='cp-btn abu kecil' id='cpSalin'>Salin ringkasan</button></div>";
         h += "<div class='cp-foot'>Sumber: " + esc(d.sumber || "Bapenda Provinsi Riau") + (d.diperbarui ? " · diperbarui " + esc(d.diperbarui) : "") + ". Nominal bersifat informasi, bukan bukti pembayaran; konfirmasi ke Samsat/Bapenda sebelum membayar.</div>";
         var box = $("cpHasil"); box.innerHTML = h; box.style.display = "";
+        $("cpPdf").onclick = function () { pdfSatu(d); };
         $("cpSalin").onclick = function () {
           var t = ["Cek Pajak " + d.nopol, d.merk + " " + d.tipe + " (" + d.tahun + ")", "Status: " + d.status_pajak, "Jatuh tempo: " + (d.tanggal_jatuh_tempo_formatted || "-") + (d.estimasi_jatuh_tempo ? " (" + d.estimasi_jatuh_tempo + ")" : ""), "Total bayar: " + rp(d.total_bayar), "Sumber: Bapenda Provinsi Riau" + (d.diperbarui ? ", " + d.diperbarui : "")].join("\n");
           (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { st("cpSt", "Ringkasan disalin.", "ok"); }, function () { st("cpSt", "Tidak bisa menyalin otomatis; blok dan salin manual.", "err"); });
@@ -7771,7 +7773,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.LM=r
         if (!daftar.length) { st("cpMassalSt", "Belum ada nomor polisi yang valid.", "err"); return; }
         if (daftar.length > 100) { daftar = daftar.slice(0, 100); }
         hentikan = false; hasilMassal = [];
-        $("cpMassalGo").disabled = true; $("cpMassalStop").disabled = false; $("cpMassalCsv").disabled = true;
+        $("cpMassalGo").disabled = true; $("cpMassalStop").disabled = false; $("cpMassalCsv").disabled = true; $("cpMassalPdf").disabled = true;
         var tb = $("cpMassalTbl");
         tb.innerHTML = "<tr><th>No</th><th>Nopol</th><th>Kendaraan</th><th>Tahun</th><th>Status</th><th>Jatuh tempo</th><th class='r'>Total bayar</th></tr>";
         $("cpMassalWrap").style.display = "";
@@ -7789,7 +7791,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.LM=r
         }
         var ok = hasilMassal.filter(function (r) { return !r.ket; }).length;
         st("cpMassalSt", (hentikan ? "Dihentikan. " : "Selesai. ") + ok + " ditemukan, " + (hasilMassal.length - ok) + " tidak ditemukan atau gagal." + (baris.length > 100 ? " (hanya 100 baris pertama diperiksa)" : ""), "ok");
-        $("cpMassalGo").disabled = false; $("cpMassalStop").disabled = true; $("cpMassalCsv").disabled = !hasilMassal.length;
+        $("cpMassalGo").disabled = false; $("cpMassalStop").disabled = true; $("cpMassalCsv").disabled = !hasilMassal.length; $("cpMassalPdf").disabled = !hasilMassal.length;
       }
       $("cpMassalGo").onclick = massal;
       $("cpMassalStop").onclick = function () { hentikan = true; };
@@ -7799,6 +7801,77 @@ if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.LM=r
         var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
         a.download = "Cek Pajak Riau " + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
       };
+
+      /* ---- PDF ---- */
+      function rpP(n) { n = Number(n); return isFinite(n) ? "Rp " + n.toLocaleString("id-ID") : "-"; }
+      function siapPdf(orient) {
+        if (!window.jspdf || !window.jspdf.jsPDF) { st("cpSt", "Pustaka PDF belum termuat (cek internet lalu muat ulang halaman).", "err"); return null; }
+        var doc = new window.jspdf.jsPDF({ orientation: orient || "portrait", unit: "mm", format: "a4" });
+        if (typeof doc.autoTable !== "function") { st("cpSt", "Pustaka tabel PDF belum termuat (cek internet lalu muat ulang halaman).", "err"); return null; }
+        return doc;
+      }
+      function kopPdf(doc, judul, sub) {
+        var w = doc.internal.pageSize.getWidth();
+        doc.setFillColor(23, 68, 40); doc.rect(0, 0, w, 24, "F");
+        doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.text(judul, 14, 11);
+        doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.text(sub, 14, 18);
+        doc.setTextColor(30, 30, 30);
+      }
+      function kakiPdf(doc, y, teks) {
+        var w = doc.internal.pageSize.getWidth(), h = doc.internal.pageSize.getHeight();
+        doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(100, 100, 100);
+        var t = doc.splitTextToSize(teks, w - 28); doc.text(t, 14, Math.min(y, h - 8 - t.length * 3.6));
+        doc.setTextColor(30, 30, 30);
+      }
+      function pdfSatu(d) {
+        var doc = siapPdf("portrait"); if (!doc) return;
+        try {
+          kopPdf(doc, "INFORMASI PAJAK KENDARAAN", "Sumber: " + (d.sumber || "Bapenda Provinsi Riau") + (d.diperbarui ? "  |  diperbarui " + d.diperbarui : ""));
+          doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.text(String(d.nopol || "-"), 14, 36);
+          var tunggak = /nunggak|tunggak|mati|lewat/i.test(d.status_pajak || "");
+          doc.setFontSize(11); doc.setTextColor(tunggak ? 200 : 22, tunggak ? 30 : 140, tunggak ? 30 : 70);
+          doc.text("Status pajak: " + (d.status_pajak || "-"), 14, 43); doc.setTextColor(30, 30, 30);
+          var kv = function (a, b) { return [a, b == null || b === "" ? "-" : String(b)]; };
+          var L = [kv("Merk", d.merk), kv("Tipe", d.tipe), kv("Model", d.model), kv("Jenis", d.jenis_kendaraan), kv("Golongan", d.golongan_kendaraan)];
+          var R = [kv("Tahun", d.tahun), kv("Warna", d.warna), kv("Warna TNKB", d.warna_tnkb), kv("No. rangka (5 digit)", d.no_rangka), kv("No. mesin", d.no_mesin)];
+          var rows = L.map(function (a, i) { return [a[0], a[1], R[i][0], R[i][1]]; });
+          doc.autoTable({ startY: 48, body: rows, theme: "grid", styles: { fontSize: 9, cellPadding: 2 }, columnStyles: { 0: { fontStyle: "bold", fillColor: [240, 244, 248], cellWidth: 32 }, 2: { fontStyle: "bold", fillColor: [240, 244, 248], cellWidth: 38 } } });
+          var y = doc.lastAutoTable.finalY + 8;
+          doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text("Jatuh tempo", 14, y);
+          var jt = [kv("Tanggal jatuh tempo", d.tanggal_jatuh_tempo_formatted || d.tanggal_jatuh_tempo), kv(d.status_jatuh_tempo === "past" ? "Keterlambatan" : "Sisa waktu", d.estimasi_jatuh_tempo)];
+          if (d.lama_tunggakan) jt.push(kv("Lama tunggakan", d.lama_tunggakan));
+          doc.autoTable({ startY: y + 2, body: jt, theme: "grid", styles: { fontSize: 9, cellPadding: 2 }, columnStyles: { 0: { fontStyle: "bold", fillColor: [240, 244, 248], cellWidth: 45 } } });
+          y = doc.lastAutoTable.finalY + 8;
+          var komp = function (sfx) { var b = []; KOMP.forEach(function (k) { var a = Number(d[k[1] + sfx]) || 0, c = k[2] ? (Number(d[k[2] + sfx]) || 0) : 0; if (a || c) b.push([k[0], rpP(a), k[2] ? rpP(c) : "-"]); }); return b; };
+          doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text("Pajak yang harus dibayar", 14, y);
+          doc.autoTable({ startY: y + 2, head: [["Komponen", "Pokok", "Denda"]], body: komp(""), foot: [["TOTAL BAYAR", "", rpP(d.total_bayar)]], theme: "grid", styles: { fontSize: 9, cellPadding: 2 }, headStyles: { fillColor: [23, 68, 40] }, footStyles: { fillColor: [230, 240, 233], textColor: [20, 20, 20], fontStyle: "bold" }, columnStyles: { 1: { halign: "right" }, 2: { halign: "right" } }, didParseCell: function (x) { if ((x.section === "head" || x.section === "foot") && x.column.index > 0) x.cell.styles.halign = "right"; } });
+          y = doc.lastAutoTable.finalY + 8;
+          var kb = komp("_sebelumnya");
+          if (kb.length) {
+            doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text("Pajak sebelumnya (dibayar " + (d.tanggal_bayar_sebelumnya || "-") + ")", 14, y);
+            doc.autoTable({ startY: y + 2, head: [["Komponen", "Pokok", "Denda"]], body: kb, foot: [["TOTAL", "", rpP(d.total_sebelumnya)]], theme: "grid", styles: { fontSize: 9, cellPadding: 2 }, headStyles: { fillColor: [90, 100, 110] }, footStyles: { fillColor: [235, 238, 241], textColor: [20, 20, 20], fontStyle: "bold" }, columnStyles: { 1: { halign: "right" }, 2: { halign: "right" } }, didParseCell: function (x) { if ((x.section === "head" || x.section === "foot") && x.column.index > 0) x.cell.styles.halign = "right"; } });
+            y = doc.lastAutoTable.finalY + 8;
+          }
+          kakiPdf(doc, y, "Dicetak " + new Date().toLocaleString("id-ID") + ". Nominal bersifat informasi dari layanan Bapenda Provinsi Riau, bukan bukti pembayaran. Konfirmasi ke Samsat/Bapenda sebelum membayar.");
+          doc.save("Pajak Riau " + bersih(d.nopol) + ".pdf");
+          st("cpSt", "PDF diunduh.", "ok");
+        } catch (e) { st("cpSt", "Gagal membuat PDF: " + (e && e.message || e), "err"); }
+      }
+      function pdfMassal() {
+        if (!hasilMassal.length) return;
+        var doc = siapPdf("landscape"); if (!doc) { st("cpMassalSt", "Pustaka PDF belum termuat (cek internet lalu muat ulang halaman).", "err"); return; }
+        try {
+          var ok = hasilMassal.filter(function (r) { return !r.ket; });
+          var jml = ok.reduce(function (a, r) { return a + (Number(r.total) || 0); }, 0);
+          kopPdf(doc, "REKAP PAJAK KENDARAAN RIAU", "Sumber: Bapenda Provinsi Riau  |  dicetak " + new Date().toLocaleString("id-ID") + "  |  " + ok.length + " ditemukan dari " + hasilMassal.length);
+          var body = hasilMassal.map(function (r, i) { return [i + 1, r.nopol, r.ket ? r.ket : r.kendaraan, r.ket ? "" : r.tahun, r.ket ? "" : r.status, r.ket ? "" : r.tempo, r.ket ? "" : rpP(r.total)]; });
+          doc.autoTable({ startY: 30, head: [["No", "Nopol", "Kendaraan / keterangan", "Tahun", "Status", "Jatuh tempo", "Total bayar"]], body: body, foot: [["", "", "", "", "", "Total", rpP(jml)]], theme: "grid", styles: { fontSize: 8.5, cellPadding: 2 }, headStyles: { fillColor: [23, 68, 40] }, footStyles: { fillColor: [230, 240, 233], textColor: [20, 20, 20], fontStyle: "bold" }, columnStyles: { 6: { halign: "right" } },
+            didParseCell: function (data) { if ((data.section === "head" || data.section === "foot") && data.column.index === 6) data.cell.styles.halign = "right"; if (data.section === "body" && data.column.index === 4 && /nunggak|tunggak|mati|lewat/i.test(String(data.cell.raw))) data.cell.styles.textColor = [200, 30, 30]; } });
+          kakiPdf(doc, doc.lastAutoTable.finalY + 8, "Nominal bersifat informasi dari layanan Bapenda Provinsi Riau, bukan bukti pembayaran.");
+          doc.save("Rekap Pajak Riau " + new Date().toISOString().slice(0, 10) + ".pdf");
+        } catch (e) { st("cpMassalSt", "Gagal membuat PDF: " + (e && e.message || e), "err"); }
+      }
+      $("cpMassalPdf").onclick = pdfMassal;
       window.cekPajakRiauUji = { tampil: tampil, ambil: ambil };
     })();
     </script>
