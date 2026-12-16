@@ -3891,6 +3891,7 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
 <button class="tab-btn" data-tab="tabPenawaran" id="btnTabPenawaran" onclick="switchTab('tabPenawaran')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><span>PENAWARAN BIDDER</span></button>
 <button class="tab-btn" data-tab="tabUploadAyda" id="btnTabUploadAyda" onclick="switchTab('tabUploadAyda')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg><span>UPLOAD EXCEL AYDA</span></button>
 <button class="tab-btn" data-tab="tabLaporanMeeting" id="btnTabLaporanMeeting" onclick="switchTab('tabLaporanMeeting')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>LAPORAN MEETING</span></button>
+<button class="tab-btn" data-tab="tabCekPajak" id="btnTabCekPajak" onclick="switchTab('tabCekPajak')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/><circle cx="17" cy="15" r="2.5"/><path d="M19 17l2 2"/></svg><span>CEK PAJAK RIAU</span></button>
 <button class="tab-btn" data-tab="tabListHarga" id="btnTab2" onclick="switchTab('tabListHarga')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4L12 22l-9-9V3h10l7.6 7.6a2 2 0 010 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>LIST HARGA</span></button>
 <button class="tab-btn" data-tab="tabHargaAyda" id="btnTabHargaAyda" onclick="switchTab('tabHargaAyda')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h3"/></svg><span>HARGA AYDA</span></button>
 <button class="tab-btn" data-tab="tabBastGudang" id="btnTabBast" onclick="switchTab('tabBastGudang')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-6 9 6v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg><span>BAST GUDANG</span></button>
@@ -7625,6 +7626,182 @@ if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.LM=r
 </script>
     </div>
 
+    <!-- ===== CEK PAJAK KENDARAAN RIAU ===== -->
+    <div id="tabCekPajak" class="tab-content">
+      <style>
+        #tabCekPajak { --cp-bg:#fff; --cp-bg2:#f4f7fb; --cp-line:#dfe5ee; --cp-tx:#0f2540; --cp-mut:#64748b; --cp-pri:#1d6b3f; --cp-merah:#dc2626; --cp-hijau:#16a34a; --cp-kuning:#d97706; }
+        body.dark #tabCekPajak { --cp-bg:#101c30; --cp-bg2:#16233a; --cp-line:#22334f; --cp-tx:#e2e8f0; --cp-mut:#94a3b8; --cp-pri:#34d399; }
+        body.cmd #tabCekPajak { --cp-bg:#241713; --cp-bg2:#2a1a15; --cp-line:#45291f; --cp-tx:#f3e6da; --cp-mut:#c9b3a2; --cp-pri:#e2432c; }
+        #tabCekPajak * { box-sizing:border-box; }
+        #tabCekPajak .cp-card { background:var(--cp-bg); border:1px solid var(--cp-line); border-radius:16px; padding:16px 18px; margin-bottom:14px; color:var(--cp-tx); }
+        #tabCekPajak .cp-card h3 { margin:0 0 6px; font-size:14px; letter-spacing:.3px; }
+        #tabCekPajak .cp-ket { font-size:12.5px; color:var(--cp-mut); margin:0 0 12px; line-height:1.55; }
+        #tabCekPajak .cp-form { display:grid; grid-template-columns:1fr 1fr auto; gap:10px; align-items:end; }
+        #tabCekPajak label { display:block; font-size:11px; font-weight:700; color:var(--cp-mut); text-transform:uppercase; margin-bottom:4px; }
+        #tabCekPajak input[type=text], #tabCekPajak textarea { width:100%; border:1px solid var(--cp-line); border-radius:10px; padding:10px 12px; font-size:14px; background:var(--cp-bg2); color:var(--cp-tx); font-family:inherit; }
+        #tabCekPajak input[type=text] { text-transform:uppercase; letter-spacing:.5px; font-weight:700; }
+        #tabCekPajak textarea { min-height:110px; resize:vertical; font-size:13px; text-transform:uppercase; }
+        #tabCekPajak .cp-btn { border:0; border-radius:10px; padding:11px 18px; font-weight:800; font-size:13px; cursor:pointer; color:#fff; background:linear-gradient(135deg,#16a34a,#1d6b3f); white-space:nowrap; }
+        #tabCekPajak .cp-btn.abu { background:var(--cp-bg2); color:var(--cp-tx); border:1px solid var(--cp-line); }
+        #tabCekPajak .cp-btn.kecil { padding:6px 12px; font-size:12px; }
+        #tabCekPajak .cp-btn[disabled] { opacity:.5; cursor:not-allowed; }
+        #tabCekPajak .cp-row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+        #tabCekPajak .cp-st { font-size:12.5px; margin-top:8px; min-height:18px; color:var(--cp-mut); line-height:1.5; white-space:pre-line; }
+        #tabCekPajak .cp-st.err { color:var(--cp-merah); } #tabCekPajak .cp-st.ok { color:var(--cp-hijau); }
+        #tabCekPajak .cp-head { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:center; }
+        #tabCekPajak .cp-nopol { font-size:22px; font-weight:900; letter-spacing:1px; }
+        #tabCekPajak .cp-pil { display:inline-block; padding:4px 12px; border-radius:999px; font-size:12px; font-weight:800; color:#fff; }
+        #tabCekPajak .cp-pil.merah { background:var(--cp-merah); } #tabCekPajak .cp-pil.hijau { background:var(--cp-hijau); } #tabCekPajak .cp-pil.kuning { background:var(--cp-kuning); }
+        #tabCekPajak .cp-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:8px 18px; margin-top:12px; }
+        #tabCekPajak .cp-kv { border-bottom:1px solid var(--cp-line); padding:6px 0; display:flex; justify-content:space-between; gap:10px; font-size:13px; }
+        #tabCekPajak .cp-kv span:first-child { color:var(--cp-mut); } #tabCekPajak .cp-kv span:last-child { font-weight:700; text-align:right; }
+        #tabCekPajak table { width:100%; border-collapse:collapse; font-size:12.5px; }
+        #tabCekPajak th { background:var(--cp-bg2); text-align:left; padding:8px 9px; border-bottom:1px solid var(--cp-line); font-size:11px; text-transform:uppercase; color:var(--cp-mut); white-space:nowrap; }
+        #tabCekPajak td { padding:7px 9px; border-bottom:1px solid var(--cp-line); color:var(--cp-tx); }
+        #tabCekPajak td.r, #tabCekPajak th.r { text-align:right; white-space:nowrap; }
+        #tabCekPajak tr.tot td { font-weight:900; font-size:14px; background:var(--cp-bg2); }
+        #tabCekPajak .cp-wrap { overflow-x:auto; margin-top:10px; border:1px solid var(--cp-line); border-radius:12px; }
+        #tabCekPajak .cp-sub { margin:16px 0 6px; font-size:13px; font-weight:800; }
+        #tabCekPajak .cp-foot { font-size:11.5px; color:var(--cp-mut); margin-top:10px; }
+        #tabCekPajak details { margin-top:12px; font-size:12.5px; } #tabCekPajak summary { cursor:pointer; font-weight:700; color:var(--cp-pri); }
+        @media (max-width:720px) { #tabCekPajak .cp-form { grid-template-columns:1fr; } #tabCekPajak .cp-nopol { font-size:18px; } }
+      </style>
+
+      <div class="cp-card">
+        <h3>Cek Pajak Kendaraan Riau</h3>
+        <p class="cp-ket">Data diambil langsung dari layanan informasi pajak Bapenda Provinsi Riau (hanya kendaraan berplat BM). Isi nomor polisi dan/atau 5 digit terakhir nomor rangka.</p>
+        <div class="cp-form">
+          <div><label for="cpNopol">Nomor polisi</label><input type="text" id="cpNopol" placeholder="BM 1234 XY" autocomplete="off" maxlength="12"></div>
+          <div><label for="cpRangka">No. rangka / 5 digit terakhir</label><input type="text" id="cpRangka" placeholder="12345" autocomplete="off" maxlength="25"></div>
+          <button class="cp-btn" id="cpCek">Cek Sekarang</button>
+        </div>
+        <div class="cp-st" id="cpSt"></div>
+      </div>
+
+      <div class="cp-card" id="cpHasil" style="display:none"></div>
+
+      <div class="cp-card">
+        <h3>Cek banyak kendaraan sekaligus</h3>
+        <p class="cp-ket">Tempel daftar dari Excel, satu kendaraan per baris: <b>nomor polisi</b>, lalu (opsional) 5 digit rangka dipisah koma atau tab. Contoh: <code>BM1234XY,83810</code>. Maksimal 100 baris, dicek satu per satu supaya server Bapenda tidak terbebani.</p>
+        <textarea id="cpMassal" placeholder="BM1234XY,83810&#10;BM5678AB"></textarea>
+        <div class="cp-row">
+          <button class="cp-btn" id="cpMassalGo">Cek semua</button>
+          <button class="cp-btn abu" id="cpMassalStop" disabled>Hentikan</button>
+          <button class="cp-btn abu" id="cpMassalCsv" disabled>Unduh hasil (CSV)</button>
+        </div>
+        <div class="cp-st" id="cpMassalSt"></div>
+        <div class="cp-wrap" id="cpMassalWrap" style="display:none"><table id="cpMassalTbl"></table></div>
+      </div>
+    </div>
+    <script>
+    (function () {
+      var API = "https://bapenda.riau.go.id/api/informasi-pajak-kendaraan";
+      function $(id) { return document.getElementById(id); }
+      function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+      function rp(n) { n = Number(n); if (!isFinite(n)) return "-"; return "Rp " + n.toLocaleString("id-ID"); }
+      function bersih(s) { return String(s || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(); }
+      function st(id, m, c) { var e = $(id); if (!e) return; e.textContent = m || ""; e.className = "cp-st" + (c ? " " + c : ""); }
+      function kelas(s) {
+        s = String(s || "").toLowerCase();
+        if (/nunggak|tunggak|mati|lewat|belum/.test(s)) return "merah";
+        if (/aktif|lunas|hidup|berlaku|sudah/.test(s)) return "hijau";
+        return "kuning";
+      }
+
+      async function ambil(nopol, rangka) {
+        var p = []; if (nopol) p.push("nopol=" + encodeURIComponent(nopol)); if (rangka) p.push("no_rangka=" + encodeURIComponent(rangka));
+        var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 20000), r;
+        try { r = await fetch(API + "?" + p.join("&"), { headers: { Accept: "application/json" }, signal: ctl.signal }); }
+        catch (e) { throw new Error(e && e.name === "AbortError" ? "Server Bapenda tidak menjawab (lebih dari 20 detik). Coba lagi nanti." : "Tidak bisa terhubung ke server Bapenda. Periksa internet Anda, atau layanannya sedang gangguan."); }
+        finally { clearTimeout(t); }
+        var j = null; try { j = await r.json(); } catch (e) { }
+        if (!j) throw new Error("Balasan Bapenda tidak terbaca (status " + r.status + "). Format layanannya mungkin berubah.");
+        if (!j.success || !j.data) { var er = new Error(j.message || "Data tidak ditemukan."); er.tidakAda = true; throw er; }
+        return j.data;
+      }
+
+      var KOMP = [["PKB", "pokok_pkb", "denda_pkb"], ["PKB Opsen", "pokok_pkb_opsen", "denda_pkb_opsen"], ["BBNKB", "pokok_bbnkb", "denda_bbnkb"], ["BBNKB Opsen", "pokok_bbnkb_opsen", "denda_bbnkb_opsen"], ["SWDKLLJ", "pokok_swdkllj", "denda_swdkllj"], ["STNK", "stnk", null], ["TNKB", "tnkb", null]];
+      function tabelKomp(d, sfx) {
+        var h = "<div class='cp-wrap'><table><tr><th>Komponen</th><th class='r'>Pokok</th><th class='r'>Denda</th></tr>";
+        KOMP.forEach(function (k) {
+          var a = Number(d[k[1] + sfx]) || 0, b = k[2] ? (Number(d[k[2] + sfx]) || 0) : 0;
+          if (a || b) h += "<tr><td>" + k[0] + "</td><td class='r'>" + rp(a) + "</td><td class='r'>" + (k[2] ? rp(b) : "-") + "</td></tr>";
+        });
+        return h + "</table></div>";
+      }
+      var terakhir = null;
+      function tampil(d) {
+        terakhir = d;
+        var kv = function (a, b) { return "<div class='cp-kv'><span>" + a + "</span><span>" + esc(b == null || b === "" ? "-" : b) + "</span></div>"; };
+        var h = "<div class='cp-head'><div class='cp-nopol'>" + esc(d.nopol) + "</div><span class='cp-pil " + kelas(d.status_pajak) + "'>" + esc(d.status_pajak || "-") + "</span></div>";
+        h += "<div class='cp-grid'>" + kv("Merk", d.merk) + kv("Tipe", d.tipe) + kv("Model", d.model) + kv("Jenis", d.jenis_kendaraan) + kv("Golongan", d.golongan_kendaraan) + kv("Tahun", d.tahun) + kv("Warna", d.warna) + kv("Warna TNKB", d.warna_tnkb) + kv("No. rangka (5 digit)", d.no_rangka) + kv("No. mesin", d.no_mesin) + "</div>";
+        var lewat = d.status_jatuh_tempo === "past";
+        h += "<div class='cp-sub'>Jatuh tempo</div><div class='cp-grid'>" + kv("Tanggal jatuh tempo", d.tanggal_jatuh_tempo_formatted || d.tanggal_jatuh_tempo) + kv(lewat ? "Keterlambatan" : "Sisa waktu", d.estimasi_jatuh_tempo) + (d.lama_tunggakan ? kv("Lama tunggakan", d.lama_tunggakan) : "") + "</div>";
+        h += "<div class='cp-sub'>Pajak yang harus dibayar</div>" + tabelKomp(d, "");
+        h += "<div class='cp-wrap'><table><tr class='tot'><td>Total bayar</td><td class='r'>" + rp(d.total_bayar) + "</td></tr></table></div>";
+        h += "<details><summary>Pajak sebelumnya (dibayar " + esc(d.tanggal_bayar_sebelumnya || "-") + ", total " + rp(d.total_sebelumnya) + ")</summary>" + tabelKomp(d, "_sebelumnya") + "</details>";
+        h += "<div class='cp-row'><button class='cp-btn abu kecil' id='cpSalin'>Salin ringkasan</button></div>";
+        h += "<div class='cp-foot'>Sumber: " + esc(d.sumber || "Bapenda Provinsi Riau") + (d.diperbarui ? " · diperbarui " + esc(d.diperbarui) : "") + ". Nominal bersifat informasi, bukan bukti pembayaran; konfirmasi ke Samsat/Bapenda sebelum membayar.</div>";
+        var box = $("cpHasil"); box.innerHTML = h; box.style.display = "";
+        $("cpSalin").onclick = function () {
+          var t = ["Cek Pajak " + d.nopol, d.merk + " " + d.tipe + " (" + d.tahun + ")", "Status: " + d.status_pajak, "Jatuh tempo: " + (d.tanggal_jatuh_tempo_formatted || "-") + (d.estimasi_jatuh_tempo ? " (" + d.estimasi_jatuh_tempo + ")" : ""), "Total bayar: " + rp(d.total_bayar), "Sumber: Bapenda Provinsi Riau" + (d.diperbarui ? ", " + d.diperbarui : "")].join("\n");
+          (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { st("cpSt", "Ringkasan disalin.", "ok"); }, function () { st("cpSt", "Tidak bisa menyalin otomatis; blok dan salin manual.", "err"); });
+        };
+      }
+
+      var sibuk = false;
+      async function cek() {
+        if (sibuk) return;
+        var np = bersih($("cpNopol").value), rk = bersih($("cpRangka").value);
+        if (np.length < 3 && rk.length < 3) { st("cpSt", "Isi nomor polisi (mis. BM 1234 XY) dan/atau 5 digit terakhir nomor rangka.", "err"); return; }
+        sibuk = true; $("cpCek").disabled = true; st("cpSt", "Mencari data kendaraan ...");
+        try { var d = await ambil(np, rk); st("cpSt", "Data ditemukan.", "ok"); tampil(d); }
+        catch (e) { $("cpHasil").style.display = "none"; st("cpSt", e.message || "Gagal memeriksa pajak.", "err"); }
+        sibuk = false; $("cpCek").disabled = false;
+      }
+      $("cpCek").onclick = cek;
+      ["cpNopol", "cpRangka"].forEach(function (id) { $(id).addEventListener("keydown", function (e) { if (e.key === "Enter") cek(); }); });
+
+      /* ---- cek massal ---- */
+      var hentikan = false, hasilMassal = [];
+      function csvCell(v) { v = String(v == null ? "" : v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+      async function massal() {
+        var baris = $("cpMassal").value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+        var daftar = baris.map(function (b) { var p = b.split(/[,\t;]+/); return { np: bersih(p[0]), rk: bersih(p[1]) }; }).filter(function (x) { return x.np.length >= 3; });
+        if (!daftar.length) { st("cpMassalSt", "Belum ada nomor polisi yang valid.", "err"); return; }
+        if (daftar.length > 100) { daftar = daftar.slice(0, 100); }
+        hentikan = false; hasilMassal = [];
+        $("cpMassalGo").disabled = true; $("cpMassalStop").disabled = false; $("cpMassalCsv").disabled = true;
+        var tb = $("cpMassalTbl");
+        tb.innerHTML = "<tr><th>No</th><th>Nopol</th><th>Kendaraan</th><th>Tahun</th><th>Status</th><th>Jatuh tempo</th><th class='r'>Total bayar</th></tr>";
+        $("cpMassalWrap").style.display = "";
+        for (var i = 0; i < daftar.length; i++) {
+          if (hentikan) break;
+          st("cpMassalSt", "Memeriksa " + (i + 1) + " dari " + daftar.length + " ...");
+          var x = daftar[i], row = { nopol: x.np, kendaraan: "", tahun: "", status: "", tempo: "", total: "", ket: "" };
+          try { var d = await ambil(x.np, x.rk); row = { nopol: d.nopol, kendaraan: (d.merk || "") + " " + (d.tipe || ""), tahun: d.tahun, status: d.status_pajak, tempo: d.tanggal_jatuh_tempo_formatted || "", total: d.total_bayar, ket: "" }; }
+          catch (e) { row.ket = e.message; }
+          hasilMassal.push(row);
+          var tr = document.createElement("tr");
+          tr.innerHTML = "<td>" + (i + 1) + "</td><td>" + esc(row.nopol) + "</td>" + (row.ket ? "<td colspan='5' style='color:var(--cp-merah)'>" + esc(row.ket) + "</td>" : "<td>" + esc(row.kendaraan) + "</td><td>" + esc(row.tahun) + "</td><td><span class='cp-pil " + kelas(row.status) + "'>" + esc(row.status) + "</span></td><td>" + esc(row.tempo) + "</td><td class='r'>" + rp(row.total) + "</td>");
+          tb.appendChild(tr);
+          await new Promise(function (ok) { setTimeout(ok, 450); });
+        }
+        var ok = hasilMassal.filter(function (r) { return !r.ket; }).length;
+        st("cpMassalSt", (hentikan ? "Dihentikan. " : "Selesai. ") + ok + " ditemukan, " + (hasilMassal.length - ok) + " tidak ditemukan atau gagal." + (baris.length > 100 ? " (hanya 100 baris pertama diperiksa)" : ""), "ok");
+        $("cpMassalGo").disabled = false; $("cpMassalStop").disabled = true; $("cpMassalCsv").disabled = !hasilMassal.length;
+      }
+      $("cpMassalGo").onclick = massal;
+      $("cpMassalStop").onclick = function () { hentikan = true; };
+      $("cpMassalCsv").onclick = function () {
+        var rows = [["Nopol", "Kendaraan", "Tahun", "Status", "Jatuh tempo", "Total bayar", "Keterangan"]].concat(hasilMassal.map(function (r) { return [r.nopol, r.kendaraan, r.tahun, r.status, r.tempo, r.total, r.ket]; }));
+        var csv = "﻿" + rows.map(function (r) { return r.map(csvCell).join(";"); }).join("\r\n");
+        var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+        a.download = "Cek Pajak Riau " + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      };
+      window.cekPajakRiauUji = { tampil: tampil, ambil: ambil };
+    })();
+    </script>
     <!-- ===== PENAWARAN BIDDER (HO) ===== -->
     <div id="tabPenawaran" class="tab-content">
       <style>
@@ -11377,6 +11554,7 @@ const JUDUL_TAB = {
   tabListHarga:      ["List Harga", "Daftar harga memo, tertinggi, terendah, dan peninjauan"],
   tabHargaAyda:      ["Harga AYDA", "Harga tertinggi, terendah, peninjauan, dan surat konfirmasi"],
   tabPenawaran: ["Penawaran Bidder", "Memo penawaran lelang unit ke bidder, jadi Excel dan PDF"],
+  tabCekPajak: ["Cek Pajak Kendaraan Riau", "Cek pajak kendaraan BM langsung dari Bapenda Provinsi Riau"],
   tabLaporanMeeting: ["Laporan Meeting", "Upload Excel sekali, PPT semua cabang jadi otomatis"],
   tabUploadAyda: ["Upload Excel AYDA", "Isi sheet HARGA dari Excel pengajuan (lelang/ready), lalu buat file untuk cabang"],
   tabHargaTerbentuk: ["Harga Terbentuk", "Harga pasar dikurangi perbaikan dan depresiasi, siap jadi Excel pengajuan"],
