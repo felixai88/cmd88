@@ -20,7 +20,7 @@
   if (window.google && google.script && google.script.run) return;   /* sedang jalan di Apps Script */
 
   /* Link Web App Apps Script (deploy yang ujungnya /exec) */
-  var API_URL = "https://script.google.com/macros/s/AKfycbyHq_BImTkC5CzRBZMg0bboLhMXb5OX4QB0zZ_ApcfSupfzGQDvZ8OQl9Jl5MIsGlKc8w/exec";
+  var API_URL = "https://script.google.com/macros/s/AKfycbyqE9aq7Uzt_oZUUCGbp_iiM6HlQNL00bNOC-4ruAHUXlNPobg6t_qWs6PRBhBlYgH_PQ/exec";
 
   /* fungsi server yang boleh dipanggil — harus sama dengan daftar di Api.gs */
   var FUNGSI = ["fetchSisaStockAyda", "simpanHargaTerjual", "fetchStockLive", "loginUser", "cekSesi", "logoutUser", "gantiPassword", "daftarUser", "tambahUser", "resetPasswordUser", "ubahStatusUser", "fetchSheetCSV", "fetchJualanCSV", "fetchTarikanCSV", "fetchLapMeetingCSV", "fetchTarikanAllCSV", "fetchStockTahunan", "bacaSheetAman", "getPeriodeMrp", "getPeriodeMrpSorum", "getMrpSorumBekas", "getMatriksRangka", "bacaStnk", "bacaAppraisal", "catatVerifikasi", "fetchHargaAyda", "getDataPembiayaan", "bacaTacDealer", "ajukanPengajuanHarga", "ambilBerkasDrive", "fetchKelengkapanEstimasi", "fetchPengajuanHarga", "simpanBastLengkap", "simpanGabunganEstimasi", "simpanKeteranganEstimasi", "simpanMemoHarga", "simpanMemoMassal", "unggahBerkasEstimasi", "getDaftarCabang", "fetchKpiCmoList", "fetchKpiCmoDetail", "simpanAktivitas", "simpanProspek", "updateStatusProspek", "fetchAktivitasList", "fetchProspekList", "fetchKpiCmoRekap", "asistenKoreksi", "htAmbilAturan", "htSimpanAturan", "htCariUnit", "htTaksirAI", "htSimpanUnit", "htDaftar", "htHapus", "bidderCariBanyak", "ayIsiSheetHarga", "cekPajakKepri"];
@@ -8999,6 +8999,20 @@ if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.LM=r
       <div class="cp-st" id="kpSt"></div>
     </div>
     <div class="cp-card" id="kpHasil" style="display:none"></div>
+
+    <div class="cp-card">
+      <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Cek Banyak Sekaligus (Kepri)</h3>
+      <p class="cp-ket">Tempel daftar dari Excel, satu kendaraan per baris: <b>nomor polisi</b>, lalu <b>4 digit terakhir rangka</b> dipisah koma atau tab. Contoh: <code>BP1234AB,5678</code>. Maksimal 100 baris, dicek satu per satu (sekitar 3 detik per kendaraan) supaya server Bapenda tidak terbebani.</p>
+      <textarea id="kpMassal" placeholder="BP1234AB,5678&#10;BP5678CD,1234"></textarea>
+      <div class="cp-row">
+        <button class="cp-btn" id="kpMassalGo">Cek semua</button>
+        <button class="cp-btn abu" id="kpMassalStop" disabled>Hentikan</button>
+        <button class="cp-btn abu" id="kpMassalCsv" disabled>Unduh hasil (CSV)</button>
+        <button class="cp-btn abu" id="kpMassalPdf" disabled>Unduh hasil (PDF)</button>
+      </div>
+      <div class="cp-st" id="kpMassalSt"></div>
+      <div class="cp-wrap" id="kpMassalWrap" style="display:none"><table id="kpMassalTbl"></table></div>
+    </div>
     </div>
     <script>
 /* CEK PAJAK KEPRI (plat BP) — data dari Bapenda Provinsi Kepulauan Riau.
@@ -9122,6 +9136,71 @@ if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.LM=r
       st("PDF diunduh.", "ok");
     } catch (e) { st("Gagal membuat PDF: " + (e && e.message || e), "err"); }
   }
+  /* ---- cek massal: satu kendaraan per panggilan, berurutan ---- */
+  var hentikan = false, hasilMassal = [];
+  function stM(m, c) { var e = $("kpMassalSt"); if (!e) return; e.textContent = m || ""; e.className = "cp-st" + (c ? " " + c : ""); }
+  function csvCell(v) { v = String(v == null ? "" : v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  async function massal() {
+    var baris = $("kpMassal").value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var daftar = baris.map(function (b) { var p = b.split(/[,\t;]+/); return { np: bersih(p[0]), rk: bersih(p[1]) }; }).filter(function (x) { return x.np.length >= 3; });
+    if (!daftar.length) { stM("Belum ada nomor polisi yang valid.", "err"); return; }
+    if (daftar.length > 100) daftar = daftar.slice(0, 100);
+    hentikan = false; hasilMassal = [];
+    $("kpMassalGo").disabled = true; $("kpMassalStop").disabled = false; $("kpMassalCsv").disabled = true; $("kpMassalPdf").disabled = true;
+    var tb = $("kpMassalTbl");
+    tb.innerHTML = "<tr><th>No</th><th>Nopol</th><th>Kendaraan</th><th>Tahun</th><th>Status</th><th>Jatuh tempo</th><th class='r'>Total pajak</th></tr>";
+    $("kpMassalWrap").style.display = "";
+    for (var i = 0; i < daftar.length; i++) {
+      if (hentikan) break;
+      stM("Memeriksa " + (i + 1) + " dari " + daftar.length + " ...");
+      var x = daftar[i], row = { nopol: x.np, kendaraan: "", tahun: "", status: "", kelas: "", tempo: "", total: "", ket: "" }, dipanggil = false;
+      if (x.rk.length < 3) { row.ket = "4 digit terakhir rangka belum diisi"; }
+      else {
+        dipanggil = true;
+        try {
+          var d = await ambil(x.np, x.rk, false), a = analisa(d);
+          row = { nopol: d.nopol || x.np, kendaraan: ((d.merk || "") + " " + (d.tipe || "")).trim(), tahun: d.tahun, status: a.status + (a.ket ? " · " + a.ket : ""), kelas: a.kelas, tempo: d.pkb_lama, total: d.total, ket: "" };
+        } catch (e) { row.ket = e.message || "Gagal"; }
+      }
+      hasilMassal.push(row);
+      var tr = document.createElement("tr");
+      tr.innerHTML = "<td>" + (i + 1) + "</td><td>" + esc(row.nopol) + "</td>" + (row.ket ? "<td colspan='5' style='color:var(--cp-merah)'>" + esc(row.ket) + "</td>" : "<td>" + esc(row.kendaraan) + "</td><td>" + esc(row.tahun) + "</td><td><span class='cp-pil " + row.kelas + "'>" + esc(row.status) + "</span></td><td>" + esc(row.tempo) + "</td><td class='r'>" + rp(row.total) + "</td>");
+      tb.appendChild(tr);
+      if (dipanggil) await new Promise(function (ok) { setTimeout(ok, 600); });
+    }
+    var ok = hasilMassal.filter(function (r) { return !r.ket; }).length;
+    stM((hentikan ? "Dihentikan. " : "Selesai. ") + ok + " ditemukan, " + (hasilMassal.length - ok) + " tidak ditemukan atau gagal." + (baris.length > 100 ? " (hanya 100 baris pertama diperiksa)" : ""), "ok");
+    $("kpMassalGo").disabled = false; $("kpMassalStop").disabled = true; $("kpMassalCsv").disabled = !hasilMassal.length; $("kpMassalPdf").disabled = !hasilMassal.length;
+  }
+  $("kpMassalGo").onclick = massal;
+  $("kpMassalStop").onclick = function () { hentikan = true; };
+  $("kpMassalCsv").onclick = function () {
+    var rows = [["Nopol", "Kendaraan", "Tahun", "Status", "Jatuh tempo PKB", "Total pajak", "Keterangan"]].concat(hasilMassal.map(function (r) { return [r.nopol, r.kendaraan, r.tahun, r.status, r.tempo, r.total, r.ket]; }));
+    var csv = "\uFEFF" + rows.map(function (r) { return r.map(csvCell).join(";"); }).join("\r\n");
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = "Cek Pajak Kepri " + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  };
+  $("kpMassalPdf").onclick = function () {
+    if (!hasilMassal.length) return;
+    if (!window.jspdf || !window.jspdf.jsPDF) { stM("Pustaka PDF belum termuat (cek internet lalu muat ulang halaman).", "err"); return; }
+    var doc = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    if (typeof doc.autoTable !== "function") { stM("Pustaka tabel PDF belum termuat (cek internet lalu muat ulang halaman).", "err"); return; }
+    try {
+      var w = doc.internal.pageSize.getWidth();
+      var ok = hasilMassal.filter(function (r) { return !r.ket; });
+      var jml = ok.reduce(function (s, r) { return s + (Number(r.total) || 0); }, 0);
+      doc.setFillColor(23, 68, 40); doc.rect(0, 0, w, 24, "F");
+      doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.text("REKAP PAJAK KENDARAAN KEPRI", 14, 11);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.text("Sumber: Bapenda Provinsi Kepulauan Riau  |  dicetak " + new Date().toLocaleString("id-ID") + "  |  " + ok.length + " ditemukan dari " + hasilMassal.length, 14, 18);
+      doc.setTextColor(30, 30, 30);
+      var body = hasilMassal.map(function (r, i) { return [i + 1, r.nopol, r.ket ? r.ket : r.kendaraan, r.ket ? "" : r.tahun, r.ket ? "" : r.status, r.ket ? "" : r.tempo, r.ket ? "" : rp(r.total)]; });
+      doc.autoTable({ startY: 30, head: [["No", "Nopol", "Kendaraan / keterangan", "Tahun", "Status", "Jatuh tempo PKB", "Total pajak"]], body: body, foot: [["", "", "", "", "", "Total", rp(jml)]], theme: "grid", styles: { fontSize: 8.5, cellPadding: 2 }, headStyles: { fillColor: [23, 68, 40] }, footStyles: { fillColor: [230, 240, 233], textColor: [20, 20, 20], fontStyle: "bold" }, columnStyles: { 6: { halign: "right" } },
+        didParseCell: function (x) { if ((x.section === "head" || x.section === "foot") && x.column.index === 6) x.cell.styles.halign = "right"; if (x.section === "body" && x.column.index === 4 && /lewat/i.test(String(x.cell.raw))) x.cell.styles.textColor = [200, 30, 30]; } });
+      doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(100, 100, 100);
+      doc.text("Nominal bersifat informasi dari layanan Bapenda Provinsi Kepulauan Riau, bukan bukti pembayaran.", 14, Math.min(doc.lastAutoTable.finalY + 8, doc.internal.pageSize.getHeight() - 8));
+      doc.save("Rekap Pajak Kepri " + new Date().toISOString().slice(0, 10) + ".pdf");
+    } catch (e) { stM("Gagal membuat PDF: " + (e && e.message || e), "err"); }
+  };
   window.cekPajakKepriUji = { tampil: tampil, analisa: analisa };
 })();
 </script>
