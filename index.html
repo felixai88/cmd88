@@ -30990,7 +30990,7 @@ var PETA_DATA = {"prov":{"riau":[[[-0.921,101.914],[-0.9826,101.8453],[-0.9341,1
    (jalur yang sama dengan halaman Pembiayaan Per Dealer). Semua fungsi ada di namespace DTREPORT supaya tidak bentrok. */
 var DTREPORT = (function () {
   'use strict';
-  var SHEET = 'DANA TUNAI', GID = 644930309, RANGE_KOLOM = 'Z', BARIS_MAKS = 8000;
+  var SHEET = 'DANA TUNAI', GID = 644930309, RANGE_KOLOM = 'AZ', BARIS_MAKS = 8000;
   var S = { data: null, kolom: [], ix: {}, filter: {}, baris: [], urut: { k: null, arah: 1 }, hal: 1, ukuran: 25, memuat: false, waktu: null };
   var chart = {}, HIDE = {};
   try { HIDE = JSON.parse(localStorage.getItem('dtrHide') || '{}') || {}; } catch (e) { HIDE = {}; }
@@ -31087,8 +31087,16 @@ var DTREPORT = (function () {
       S.memuat = false; status('error', 'Gagal membaca sheet DANA TUNAI: ' + esc(e && e.message ? e.message : e));
     });
   }
+  /* RO = repeat order. Nilai sel: berawalan/memuat NON atau BARU/NEW -> NON RO; RO/YA/REPEAT -> RO; kosong -> (KOSONG) */
+  function klasRo(v) {
+    var t = String(v == null ? '' : v).toUpperCase().trim(); if (!t || t === '-') return '(KOSONG)';
+    var n = norm(t);
+    if (/NON|BUKAN|BARU|NEW|TIDAK|^NO$|^N$|^T$/.test(n)) return 'NON RO';
+    return 'RO';
+  }
   /* ---------- pemetaan header -> kolom (berdasarkan header sebenarnya) ---------- */
   function bangun(kepala, isi) {
+    S.raw = { kepala: kepala, isi: isi };
     var peta = {
       no: ['NO'], nama: ['NAMA', 'NAMAKONSUMEN'], rek: ['NAMAREKENING'], cab: ['CABANG'], r: ['R2R4', 'R2ATAUR4', 'KATEGORI'], kode: ['KODE'],
       nom: ['NOMINAL', 'PENCAIRAN'], tenor: ['TENOR'], os: ['OS'], tglb: ['TGLTERIMABERKAS', 'TANGGALTERIMABERKAS', 'TANGGAL'], wil: ['WILAYAH'], trf: ['TGLTRF'], cmo: ['KETERANGANCMO', 'CMO'],
@@ -31097,6 +31105,12 @@ var DTREPORT = (function () {
     var ix = {}, kolom = [], c;
     for (c = 0; c < kepala.length; c++) { var h = String(kepala[c] == null ? '' : kepala[c]).trim(); if (h) kolom.push({ i: c, h: h, n: norm(h) }); }
     Object.keys(peta).forEach(function (k) { var f = kolom.filter(function (x) { return peta[k].indexOf(x.n) >= 0; })[0]; ix[k] = f ? f.i : -1; });
+    ix.ro = -1;
+    var roPref = ''; try { roPref = localStorage.getItem('dtrRoKolom') || ''; } catch (e) { }
+    var fr = roPref ? kolom.filter(function (x) { return x.n === roPref; })[0] : null;
+    if (!fr) fr = kolom.filter(function (x) { return ['KETERANGANBERKAS', 'RO', 'STATUSRO', 'KETERANGANRO', 'RONONRO', 'RONON', 'NONRO', 'ROATAUNONRO', 'REPEATORDER', 'JENISKONSUMEN', 'STATUSKONSUMEN', 'KATEGORIKONSUMEN'].indexOf(x.n) >= 0; })[0]
+      || kolom.filter(function (x) { return /(^|[^A-Za-z])RO([^A-Za-z]|$)/.test(x.h); })[0];
+    if (fr) ix.ro = fr.i;
     var uang = {}; if (ix.nom >= 0) uang[ix.nom] = 1; if (ix.os >= 0) uang[ix.os] = 1;
     kolom.forEach(function (k) { k.tipe = uang[k.i] ? 'rp' : (k.i === ix.tglb ? 'tgl' : (k.i === ix.no || k.i === ix.tenor || k.i === ix.trf) ? 'num' : 'txt'); });
     var data = [];
@@ -31109,6 +31123,7 @@ var DTREPORT = (function () {
       var r = { raw: row, nom: nom, os: angka(g('os')), nama: nama, rek: String(g('rek')).trim(), cab: String(g('cab')).trim().toUpperCase(), r: String(g('r')).trim().toUpperCase(),
         kode: String(g('kode')).trim(), tenor: String(g('tenor')).trim(), wil: String(g('wil')).trim().toUpperCase(), cmo: String(g('cmo')).trim().toUpperCase(),
         dealer: String(g('dealer')).trim(), unit: String(g('unit')).trim(), status: String(g('status')).trim(), kontrak: String(g('kontrak')).trim(), d: d, ym: d ? d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) : '' };
+      r.ro = ix.ro >= 0 ? klasRo(g('ro')) : '';
       r.cari = (r.nama + ' ' + r.rek + ' ' + r.kode + ' ' + r.cmo + ' ' + r.kontrak + ' ' + r.dealer + ' ' + String(g('no'))).toLowerCase();
       r.key = kolom.map(function (k) {
         var v = row[k.i];
@@ -31138,6 +31153,7 @@ var DTREPORT = (function () {
       { id: 'tahun', label: 'Tahun', ada: true, get: function (r) { return r.ym.slice(0, 4); } },
       { id: 'wil', label: 'Wilayah', ada: ix.wil >= 0 && (mode() === 'HO' || mode() === 'AREA'), get: function (r) { return r.wil; } },
       { id: 'cab', label: 'Cabang', ada: ix.cab >= 0 && (mode() === 'HO' || mode() === 'AREA'), get: function (r) { return r.cab; } },
+      { id: 'ro', label: 'RO / Non RO', ada: ix.ro >= 0, get: function (r) { return r.ro; } },
       { id: 'r', label: 'R2 / R4', ada: ix.r >= 0, get: function (r) { return r.r; } },
       { id: 'tenor', label: 'Tenor', ada: ix.tenor >= 0, get: function (r) { return r.tenor; }, fmt: function (v) { return v + ' bln'; }, num: true },
       { id: 'cmo', label: 'CMO', ada: ix.cmo >= 0 && mode() !== 'CMO', get: function (r) { return r.cmo; } },
@@ -31280,13 +31296,24 @@ var DTREPORT = (function () {
       options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return ' ' + nf(c.parsed.x) + ' unit'; } } } }, scales: { x: sumbuN, y: { grid: { display: false } } } } });
     buat('dtrCC', { type: 'bar', data: { labels: co.map(function (x) { return x.k; }), datasets: [{ label: 'OS', data: co.map(function (x) { return x.os; }), backgroundColor: '#16a34a', borderRadius: 5 }] },
       options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return ' OS: ' + rp(c.parsed.x); }, afterLabel: function (c) { return ' ' + nf(co[c.dataIndex].n) + ' unit'; } } } }, scales: { x: { beginAtZero: true, ticks: { callback: function (v) { return rpk(v); } } }, y: { grid: { display: false } } } } });
-    // D. kontribusi OS: dealer bila kolomnya ada, jika tidak per wilayah
-    var pakaiDealer = S.ix.dealer >= 0, kon = urutDesc(agg(rows, function (r) { return pakaiDealer ? r.dealer : r.wil; }), 'os');
-    if (kon.length > 8) { var sisa = kon.slice(8).reduce(function (a, x) { return { k: 'Lainnya', n: a.n + x.n, os: a.os + x.os }; }, { k: 'Lainnya', n: 0, os: 0 }); kon = kon.slice(0, 8).concat([sisa]); }
-    el('dtrKartuD').querySelector('h2').textContent = pakaiDealer ? 'Kontribusi Dealer (OS)' : 'Kontribusi per Wilayah (OS)';
-    var tot = kon.reduce(function (a, x) { return a + x.os; }, 0) || 1;
-    buat('dtrCD', { type: 'doughnut', data: { labels: kon.map(function (x) { return x.k; }), datasets: [{ data: kon.map(function (x) { return x.os; }), backgroundColor: WARNA, borderWidth: 1 }] },
-      options: { cutout: '58%', plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: function (c) { return ' ' + c.label + ': ' + rp(c.parsed) + ' (' + (c.parsed / tot * 100).toFixed(1).replace('.', ',') + '%)'; }, afterLabel: function (c) { return ' ' + nf(kon[c.dataIndex].n) + ' unit'; } } } } } });
+    // D. RO vs Non RO (persen unit & OS); jika kolom RO belum terdeteksi tampil pilihan kolom
+    var kd = el('dtrKartuD'), hd = kd.querySelector('h2'), bx = kd.querySelector('.chart-box'), pk = el('dtrRoPilih');
+    if (!pk) { pk = document.createElement('div'); pk.id = 'dtrRoPilih'; pk.className = 'dtr-kosong'; pk.style.cssText = 'padding:14px;font-size:12.5px;line-height:1.7'; bx.parentNode.appendChild(pk); }
+    if (S.ix.ro >= 0) {
+      hd.textContent = 'RO vs Non RO'; bx.style.display = ''; pk.style.display = 'none';
+      var ro = agg(rows, function (r) { return r.ro; }).sort(function (a, b) { return b.n - a.n; });
+      var totN = ro.reduce(function (a, x) { return a + x.n; }, 0) || 1, totO = ro.reduce(function (a, x) { return a + x.os; }, 0) || 1;
+      var wr = { 'RO': '#16a34a', 'NON RO': '#2563eb', '(KOSONG)': '#94a3b8' };
+      buat('dtrCD', { type: 'doughnut', data: { labels: ro.map(function (x) { return x.k; }), datasets: [{ data: ro.map(function (x) { return x.n; }), backgroundColor: ro.map(function (x) { return wr[x.k] || '#f0b429'; }), borderWidth: 1 }] },
+        options: { cutout: '58%', plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: function (c) { var x = ro[c.dataIndex]; return [' ' + x.k + ': ' + nf(x.n) + ' unit (' + (x.n / totN * 100).toFixed(1).replace('.', ',') + '%)', ' OS: ' + rp(x.os) + ' (' + (x.os / totO * 100).toFixed(1).replace('.', ',') + '%)']; } } } } } });
+      var ket = el('dtrKetRo') || (function () { var d = document.createElement('div'); d.id = 'dtrKetRo'; d.style.cssText = 'font-size:12.5px;line-height:1.6;margin-top:8px;text-align:center'; kd.appendChild(d); return d; })();
+      ket.innerHTML = ro.map(function (x) { return '<b>' + esc(x.k) + '</b>: ' + (x.n / totN * 100).toFixed(1).replace('.', ',') + '% unit &middot; ' + (x.os / totO * 100).toFixed(1).replace('.', ',') + '% OS'; }).join('<br>');
+    } else {
+      var kk = el('dtrKetRo'); if (kk) kk.innerHTML = '';
+      hd.textContent = 'RO vs Non RO'; bx.style.display = 'none'; pk.style.display = '';
+      if (chart.dtrCD) { chart.dtrCD.destroy(); delete chart.dtrCD; }
+      pk.innerHTML = 'Kolom RO belum terdeteksi di sheet DANA TUNAI. Pilih kolom yang menandai RO / Non RO: <select data-dtro="1"><option value="">- pilih kolom -</option>' + S.kolom.map(function (k) { return '<option value="' + esc(k.n) + '">' + esc(k.h) + '</option>'; }).join('') + '</select><br>Nilai yang memuat NON / BARU dibaca sebagai Non RO, nilai lain yang terisi dibaca RO. Pilihan diingat di browser ini.';
+    }
     // F. R2 vs R4 (OS)
     var rr = agg(rows, function (r) { return r.r; }).sort(function (a, b) { return String(a.k).localeCompare(b.k); });
     buat('dtrCF', { type: 'bar', data: { labels: rr.map(function (x) { return x.k; }), datasets: [{ label: 'OS', data: rr.map(function (x) { return x.os; }), backgroundColor: rr.map(function (x, i) { return WARNA[i]; }), borderRadius: 6 }] },
@@ -31471,6 +31498,7 @@ var DTREPORT = (function () {
   }
   function pasang() {
     var tab = el('tabInvDatun'); if (!tab) return;
+    tab.addEventListener('change', function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute('data-dtro') != null && t.value) { try { localStorage.setItem('dtrRoKolom', t.value); } catch (x) { } if (S.raw) bangun(S.raw.kepala, S.raw.isi); } });
     tab.addEventListener('click', klikHide); terapHide();
     new MutationObserver(function () { if (tab.classList.contains('active')) { if (!tab._akt) { tab._akt = 1; buka(); } } else tab._akt = 0; }).observe(tab, { attributes: true, attributeFilter: ['class'] });
     if (tab.classList.contains('active')) { tab._akt = 1; buka(); }
