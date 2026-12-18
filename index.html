@@ -7955,9 +7955,9 @@ async function totalBatang(zip){
    var t=[];for(var k=0;k<n;k++)t.push(0);
    sers.forEach(function(se){var vm=/<c:val>[\s\S]*?<\/c:val>/.exec(se);if(!vm)return;var re=/<c:pt idx="(\d+)"><c:v>([^<]*)<\/c:v>/g,m;while((m=re.exec(vm[0]))){var v=parseFloat(m[2]);if(isFinite(v)&&+m[1]<n)t[+m[1]]+=v;}});
    var mx=Math.max.apply(null,t.concat([1]));var pad=Math.max(1,Math.round(mx*0.16*100)/100);
-   var idx=sers.length;var lbl='',pts='';
+   var idx=sers.length;var sidx=0;(cx.match(/<c:(?:idx|order) val="(\d+)"\/>/g)||[]).forEach(function(m0){}); (cx.match(/<c:ser>[\s\S]*?<\/c:ser>/g)||[]).forEach(function(se0){var a0=/<c:idx val="(\d+)"\/>/.exec(se0),b0=/<c:order val="(\d+)"\/>/.exec(se0);if(a0)sidx=Math.max(sidx,+a0[1]+1);if(b0)sidx=Math.max(sidx,+b0[1]+1);});var lbl='',pts='';
    for(var k2=0;k2<n;k2++){var tk=Math.round(t[k2]*100)/100;if(tk===0)lbl+='<c:dLbl><c:idx val="'+k2+'"/><c:delete val="1"/></c:dLbl>';else lbl+='<c:dLbl><c:idx val="'+k2+'"/><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US" sz="1100" b="1"><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:rPr><a:t>'+tk+' Unit</a:t></a:r></a:p></c:rich></c:tx><c:dLblPos val="inBase"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbl>';pts+='<c:pt idx="'+k2+'"><c:v>'+pad+'</c:v></c:pt>';}
-   var ser='<c:ser><c:idx val="'+idx+'"/><c:order val="'+idx+'"/><c:tx><c:v> </c:v></c:tx><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr><c:invertIfNegative val="0"/><c:dLbls>'+lbl+'<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1100" b="1"><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:defRPr></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr><c:dLblPos val="inBase"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>'+cm[0]+'<c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="'+n+'"/>'+pts+'</c:numLit></c:val></c:ser><!--TOTALBATANG-->';
+   var ser='<c:ser><c:idx val="'+sidx+'"/><c:order val="'+sidx+'"/><c:tx><c:v> </c:v></c:tx><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr><c:invertIfNegative val="0"/><c:dLbls>'+lbl+'<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1100" b="1"><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:defRPr></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr><c:dLblPos val="inBase"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>'+cm[0]+'<c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="'+n+'"/>'+pts+'</c:numLit></c:val></c:ser><!--TOTALBATANG-->';
    var li=cx.lastIndexOf('</c:ser>')+8;var nx=cx.slice(0,li)+ser+cx.slice(li);nx=nx.replace(/<c:ser>[\s\S]*?<\/c:ser>/g,function(se){return /<c:v> <\/c:v>/.test(se)?se:se.replace(/(<c:dLbls>(?:(?!<\/c:dLbls>)[\s\S])*?)<c:numFmt formatCode="[^"]*" sourceLinked="[01]"\/>/,'$1<c:numFmt formatCode="#,##0;-#,##0;" sourceLinked="0"/>');});nx=nx.replace(/<c:tx><c:strRef>[\s\S]*?<c:pt idx="0"><c:v>([^<]*)<\/c:v>[\s\S]*?<\/c:strRef><\/c:tx>/g,'<c:tx><c:v>$1</c:v></c:tx>');
    /* legenda: sembunyikan entri Total (indeks = urutan seri ke-idx) */
    /* sumbu nilai: beri ruang untuk label */
@@ -8012,6 +8012,18 @@ async function merahkanMinus(zip){
    return p.replace(/<a:rPr([^>]*?)(\/>|>([\s\S]*?)<\/a:rPr>)/g,function(a,at,e,inner){inner=inner||'';var ln=/<a:ln[\s\S]*?<\/a:ln>/.exec(inner);var lnS=ln?ln[0]:'';var rest=inner.replace(lnS,'').replace(/<a:(solidFill|gradFill|noFill)[\s\S]*?<\/a:\1>|<a:noFill\/>/,'');return '<a:rPr'+at+'>'+lnS+'<a:solidFill><a:srgbClr val="FF0000"/></a:solidFill>'+rest+'</a:rPr>';});});
   if(y!==x){zip.file(sfs[s],y);n++;}}
  return {slide:n};}
+/* pengaman: nomor idx dan order seri harus unik di seluruh grafik, kalau tidak PowerPoint meminta "Repair" */
+async function pastikanIdxUnik(zip){var out={grafik:0,diperbaiki:0};
+ var cf=Object.keys(zip.files).filter(function(n){return /^ppt\/charts\/chart\d+\.xml$/.test(n);});
+ for(var i=0;i<cf.length;i++){var cx=await zip.file(cf[i]).async('string');var sers=cx.match(/<c:ser>[\s\S]*?<\/c:ser>/g)||[];if(sers.length<2)continue;
+  var mi=0,mo=0;sers.forEach(function(se){var a=/<c:idx val="(\d+)"\/>/.exec(se),b=/<c:order val="(\d+)"\/>/.exec(se);if(a)mi=Math.max(mi,+a[1]);if(b)mo=Math.max(mo,+b[1]);});
+  var vi={},vo={},ubah=0;
+  var nx=cx.replace(/<c:ser>[\s\S]*?<\/c:ser>/g,function(se){var a=/<c:idx val="(\d+)"\/>/.exec(se),b=/<c:order val="(\d+)"\/>/.exec(se);if(!a||!b)return se;var ni=a[1],no=b[1];
+   if(vi[ni]){ni=String(++mi);ubah++;}vi[ni]=1;if(vo[no]){no=String(++mo);ubah++;}vo[no]=1;
+   if(ni===a[1]&&no===b[1])return se;return se.replace(/<c:idx val="\d+"\/>/,'<c:idx val="'+ni+'"/>').replace(/<c:order val="\d+"\/>/,'<c:order val="'+no+'"/>');});
+  out.grafik++;if(ubah){zip.file(cf[i],nx);out.diperbaiki+=ubah;}}
+ return out;}
+API.pastikanIdxUnik=pastikanIdxUnik;
 API.merahkanMinus=merahkanMinus;
 /* ===== Persen porsi (Credit/OE/Cash/Lelang/Other) di samping batang bertumpuk: dihitung ulang & diposisikan dari data ===== */
 async function perbaruiPersenPorsi(zip){
@@ -8606,7 +8618,7 @@ async function periksaDeck(zip,opt,ringkas){
  try{var lap=await deteksiLapLama(zip);if(lap&&(lap.bulan!==opt.bulan||lap.tahun!==opt.tahun))masalah.push('periode terbanyak di slide masih '+NAMA_ID[lap.bulan-1]+' '+lap.tahun+' (diminta '+NAMA_ID[opt.bulan-1]+' '+opt.tahun+')');}catch(e){}
  (ringkas.catatan||[]).forEach(function(c){if(/tidak ketemu|tidak ditemukan|tidak ada di sheet|ambigu|gagal/i.test(c)&&masalah.length<30)masalah.push(String(c).replace(/^ppt\/charts\/chart\d+\.xml: /,'').slice(0,160));});
  return {masalah:masalah,perbaikan:perbaikan,disembunyikan:disembunyi,komersil:kom,passenger:pas,total:tot};}
-API.periksa=periksaDeck;API.rapikanUrutanSeri=rapikanUrutanSeri;API.lengkapiTahunTarik=lengkapiTahunTarik;
+API.periksa=periksaDeck;API.namaCabangLama=namaCabangLama;API.rapikanUrutanSeri=rapikanUrutanSeri;API.lengkapiTahunTarik=lengkapiTahunTarik;
 API.buat=async function(JSZip,zip,XLSX,buf,opt){
  /* opt: {kode,titulo,labels,nama,kodeLOR2,kodeLOR4,tahun,bulan, cache:{}(opsional, dipakai bersama antar cabang)} */
  var ringkas={catatan:[],kode:opt.kode};opt.titulo=opt.titulo||opt.kode;var cache=opt.cache||{};opt.cache=cache;cache.sheets=cache.sheets||{};
@@ -8635,7 +8647,7 @@ API.buat=async function(JSZip,zip,XLSX,buf,opt){
  try{await lengkapiTahunTarik(zip,XLSX,buf,opt,cache,ringkas);}catch(e){ringkas.catatan.push('lengkapiTahunTarik: '+e.message);}
  await selarasPieTipe(zip,ringkas);
  await komersilCabang(zip,ringkas);
- for(var fz of ['rapikanBarGaris','isiLegendaPie','perbaruiPersenPorsi','totalBatang','sumbuBulan','garisLor','merahkanMinus']){try{ringkas[fz]=await LC[fz](zip);}catch(e){ringkas.catatan.push(fz+': '+e.message);}}
+ for(var fz of ['rapikanBarGaris','isiLegendaPie','perbaruiPersenPorsi','totalBatang','sumbuBulan','garisLor','merahkanMinus','pastikanIdxUnik']){try{ringkas[fz]=await LC[fz](zip);}catch(e){ringkas.catatan.push(fz+': '+e.message);}}
  try{ringkas.periksa=await periksaDeck(zip,opt,ringkas);}catch(e){ringkas.periksa={masalah:['pengecekan gagal: '+e.message],perbaikan:[]};}
  return ringkas;};
 API.deteksiLapLama=deteksiLapLama;API.komersilCabang=komersilCabang;
@@ -8732,7 +8744,15 @@ if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.LM=r
     if (!nGrafik) { tplCabBuf = null; st('lpStCab', 'PERINGATAN: ' + nama + ' tidak punya grafik, jadi bukan template cabang yang dimaksud.', 'err'); cekCab(); return; }
     tplCabBuf = buf; tplCabNama = nama;
     if (simpanLokal) { try { localStorage.setItem(KUNCI_TPLCAB, JSON.stringify({ nama: nama, b64: b64ke(buf) })); } catch (e) { } }
-    st('lpStCab', 'Template cabang siap: ' + nama + ' (' + nSlide + ' slide, ' + nGrafik + ' grafik)' + (simpanLokal ? ', tersimpan di browser ini' : ', diambil dari penyimpanan browser'), 'ok');
+    var info = '', nLit = 0;
+    try {
+      var lm = await LMX.cabang.deteksiLapLama(zt), nc = await LMX.cabang.namaCabangLama(zt);
+      var cf = Object.keys(zt.files).filter(function (n) { return /^ppt\/charts\/chart\d+\.xml$/.test(n); });
+      for (var q = 0; q < cf.length; q++) { var cxx = await zt.file(cf[q]).async('string'); if (/<c:val>\s*<c:numLit>/.test(cxx)) nLit++; }
+      info = '. Terdeteksi: cabang ' + (nc || '?') + ', periode ' + (lm ? BLN[lm.bulan - 1] + ' ' + lm.tahun : '?');
+      if (nLit) info += '. PERHATIAN: ' + nLit + ' grafik berisi angka tertanam (ciri PPT hasil olahan). Untuk hasil paling benar pakai satu template master yang sama setiap bulan, bukan PPT cabang yang sudah jadi';
+    } catch (e) { }
+    st('lpStCab', 'Template cabang siap: ' + nama + ' (' + nSlide + ' slide, ' + nGrafik + ' grafik)' + info + (simpanLokal ? '. Tersimpan di browser ini, bulan depan cukup unggah Excel baru' : '. Diambil dari penyimpanan browser'), nLit ? 'err' : 'ok');
     cekCab();
   }
   pasangDrop('lpDropCab', 'lpFileCab', function (f) {
@@ -8843,6 +8863,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.LM=r
         try{ await tick('lpStProses','Memperbarui laporan: Sumbu bulan (18/20) ...'); extra.sumbuBulan = await C.sumbuBulan(r.zip); }catch(e){ extra.sumbuBulan={err:String(e)}; }
         try{ await tick('lpStProses','Memperbarui laporan: Garis LOR (19/20) ...'); extra.garisLor = await C.garisLor(r.zip); }catch(e){ extra.garisLor={err:String(e)}; }
         try{ await tick('lpStProses','Memperbarui laporan: Warna minus (20/20) ...'); extra.merahkanMinus = await C.merahkanMinus(r.zip); }catch(e){ extra.merahkanMinus={err:String(e)}; }
+        try{ extra.idxUnik = await C.pastikanIdxUnik(r.zip); }catch(e){ extra.idxUnik={err:String(e)}; }
       }
       var full = await r.zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
       var cab = await LMX.pecahPerCabang(window.JSZip, full, r);
