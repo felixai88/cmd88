@@ -31252,6 +31252,39 @@ var DTREPORT = (function () {
 
   /* ---------- grafik (Chart.js) ---------- */
   function tema() { var b = document.body.classList; return b.contains('cmd') ? { tx: '#f0d9c4', gr: 'rgba(255,255,255,.08)' } : b.contains('dark') ? { tx: '#cbd5e1', gr: 'rgba(255,255,255,.08)' } : { tx: '#475569', gr: '#e5e9f0' }; }
+  /* plugin kecil: angka di ujung batang + total di tengah donut (tanpa library tambahan) */
+  var FMT_LABEL = { dtrCA: function (v) { return rpk(v); }, dtrCB: nf, dtrCC: function (v) { return rpk(v); }, dtrCE: nf, dtrCF: function (v) { return rpk(v); }, dtrCG: nf };
+  var PUSAT = {};
+  var PLUG = {
+    id: 'dtrAngka',
+    afterDatasetsDraw: function (ch) {
+      var id = ch.canvas && ch.canvas.id, o = (FMT_LABEL[id] || PUSAT[id]) ? { fmt: FMT_LABEL[id], pusat: PUSAT[id] } : null; if (!o) return;
+      try { gambarAngka(ch, o); } catch (e) { if (window.console) console.warn('dtrAngka', e); }
+    }
+  };
+  function gambarAngka(ch, o) {
+      var ctx = ch.ctx, tx = tema().tx;
+      ctx.save(); ctx.fillStyle = tx; ctx.font = '600 11px sans-serif';
+      if (o.pusat) {   /* donut: total di tengah */
+        var a = ch.chartArea, cx = (a.left + a.right) / 2, cy = (a.top + a.bottom) / 2;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = '700 22px sans-serif'; ctx.fillText(o.pusat[0], cx, cy - 8);
+        ctx.font = '500 11px sans-serif'; ctx.globalAlpha = .75; ctx.fillText(o.pusat[1], cx, cy + 12);
+        ctx.restore(); return;
+      }
+      var horiz = ch.options.indexAxis === 'y';
+      ch.data.datasets.forEach(function (ds, di) {
+        if (ds.type === 'line') return;
+        var meta = ch.getDatasetMeta(di); if (meta.hidden) return;
+        meta.data.forEach(function (bar, i) {
+          var v = ds.data[i]; if (v == null || isNaN(v)) return;
+          var t = o.fmt(v);
+          if (horiz) { ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, bar.x + 5, bar.y); }
+          else { ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(t, bar.x, bar.y - 4); }
+        });
+      });
+      ctx.restore();
+  }
   function buat(id, cfg) {
     var c = el(id); if (!c || typeof Chart === 'undefined') return;
     if (chart[id]) { chart[id].destroy(); delete chart[id]; }
@@ -31259,6 +31292,12 @@ var DTREPORT = (function () {
     cfg.options.responsive = true; cfg.options.maintainAspectRatio = false;
     var pl = cfg.options.plugins = cfg.options.plugins || {}; pl.legend = pl.legend || {}; pl.legend.labels = { color: t.tx, boxWidth: 12 };
     Object.keys(cfg.options.scales || {}).forEach(function (k) { var s = cfg.options.scales[k]; s.ticks = s.ticks || {}; s.ticks.color = t.tx; s.grid = s.grid || {}; s.grid.color = t.gr; });
+    if (FMT_LABEL[id]) {
+      var lp = cfg.options.layout = cfg.options.layout || {}; lp.padding = lp.padding || {};
+      if (cfg.options.indexAxis === 'y') lp.padding.right = 58; else lp.padding.top = 20;
+    }
+    if (cfg._pusat) PUSAT[id] = cfg._pusat;
+    cfg.plugins = (cfg.plugins || []).concat([PLUG]);
     chart[id] = new Chart(c.getContext('2d'), cfg);
   }
   function kosong(id, ada) { var c = el(id); if (c) c.parentNode.style.opacity = ada ? '' : '.35'; }
@@ -31304,7 +31343,7 @@ var DTREPORT = (function () {
       var ro = agg(rows, function (r) { return r.ro; }).sort(function (a, b) { return b.n - a.n; });
       var totN = ro.reduce(function (a, x) { return a + x.n; }, 0) || 1, totO = ro.reduce(function (a, x) { return a + x.os; }, 0) || 1;
       var wr = { 'RO': '#16a34a', 'NON RO': '#2563eb', '(KOSONG)': '#94a3b8' };
-      buat('dtrCD', { type: 'doughnut', data: { labels: ro.map(function (x) { return x.k; }), datasets: [{ data: ro.map(function (x) { return x.n; }), backgroundColor: ro.map(function (x) { return wr[x.k] || '#f0b429'; }), borderWidth: 1 }] },
+      buat('dtrCD', { _pusat: [nf(totN) + ' unit', rpk(totO)], type: 'doughnut', data: { labels: ro.map(function (x) { return x.k; }), datasets: [{ data: ro.map(function (x) { return x.n; }), backgroundColor: ro.map(function (x) { return wr[x.k] || '#f0b429'; }), borderWidth: 1 }] },
         options: { cutout: '58%', plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: function (c) { var x = ro[c.dataIndex]; return [' ' + x.k + ': ' + nf(x.n) + ' unit (' + (x.n / totN * 100).toFixed(1).replace('.', ',') + '%)', ' OS: ' + rp(x.os) + ' (' + (x.os / totO * 100).toFixed(1).replace('.', ',') + '%)']; } } } } } });
       var ket = el('dtrKetRo') || (function () { var d = document.createElement('div'); d.id = 'dtrKetRo'; d.style.cssText = 'font-size:12.5px;line-height:1.6;margin-top:8px;text-align:center'; kd.appendChild(d); return d; })();
       ket.innerHTML = ro.map(function (x) { return '<b>' + esc(x.k) + '</b>: ' + (x.n / totN * 100).toFixed(1).replace('.', ',') + '% unit &middot; ' + (x.os / totO * 100).toFixed(1).replace('.', ',') + '% OS'; }).join('<br>');
