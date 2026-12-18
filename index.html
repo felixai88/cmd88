@@ -3441,6 +3441,9 @@ body:not(.dark):not(.cmd) #tabHargaTerbentuk .ht-nav button.on{background:var(--
         #tabHargaTerbentuk .ht-kpi div { background:var(--ht-bg2); border:1px solid var(--ht-line); border-radius:14px; padding:12px 14px; }
         #tabHargaTerbentuk .ht-kpi span { display:block; font-size:11px; color:var(--ht-mut); font-weight:700; text-transform:uppercase; }
         #tabHargaTerbentuk .ht-kpi b { font-size:19px; color:var(--ht-tx); }
+        #tabHargaTerbentuk.ht-non-ho .ht-hanya-ho, #tabHargaTerbentuk.ht-non-ho #htNav button[data-p="htPAturan"], #tabHargaTerbentuk.ht-non-ho #htReportBody [data-id] { display:none !important; }
+        #tabHargaTerbentuk .ht-pajak-aksi { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px; }
+        #tabHargaTerbentuk .ht-pajak-aksi .ht-status { font-size:11.5px; line-height:1.45; flex:1 1 180px; }
         #tabHargaTerbentuk .ht-hasil { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:12px 0; }
         #tabHargaTerbentuk .ht-hasil div { border-radius:14px; padding:12px 14px; background:var(--ht-bg2); border:1px solid var(--ht-line); }
         #tabHargaTerbentuk .ht-hasil span { display:block; font-size:11px; font-weight:700; color:var(--ht-mut); text-transform:uppercase; }
@@ -5735,7 +5738,7 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
             <div><label>Odometer</label><input id="htOdo" placeholder="angka atau T.A"></div>
             <div><label>OTR Baru (Rp)</label><input id="htOtr" inputmode="numeric"></div>
             <div><label>O/S (Rp)</label><input id="htOs" inputmode="numeric"></div>
-            <div><label>Pajak + Adm (Rp)</label><input id="htPajak" inputmode="numeric" placeholder="0"></div>
+            <div><label>Pajak + Adm (Rp)</label><input id="htPajak" inputmode="numeric" placeholder="0"><div class="ht-pajak-aksi"><button class="ht-btn abu kecil" id="htBtnPajak" type="button">Estimasi pajak BM / BP</button><span class="ht-status" id="htPajakSt"></span></div></div>
           </div>
           <div style="margin-top:12px;"><label>Kondisi unit (uraian dari BAST gudang)</label>
             <textarea id="htKondisi" placeholder="mis. KUNCI KONTAK ADA SATU, STNK ADA, SPION TDK ADA, BAN 60%, BODY LECET ..."></textarea></div>
@@ -5783,7 +5786,7 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
             <div><span>&minus; Biaya (perbaikan + pajak)</span><b id="htOBiaya">-</b></div>
             <div><span>&minus; Depresiasi</span><b id="htODepr">-</b></div>
             <div class="utama"><span>Harga terbentuk</span><b id="htOTerbentuk">-</b></div>
-            <div><span>Range nego &rarr; harga terendah</span><b id="htOTerendah">-</b></div>
+            <div class="ht-hanya-ho"><span>Range nego &rarr; harga terendah</span><b id="htOTerendah">-</b></div>
             <div><span>Potensi LOR vs O/S</span><b id="htOLor">-</b></div>
           </div>
           <div class="ht-row">
@@ -5892,6 +5895,25 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
   function simpanLokal() { try { localStorage.setItem(KEY, JSON.stringify(daftar)); } catch (e) {} }
   function muatLokal() { try { daftar = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { daftar = []; } }
   function bolehHO() { return typeof currentLoginRole !== 'undefined' && currentLoginRole === 'HO'; }
+  /* HO penuh. Cabang & Gudang: boleh taksir & mengajukan unit, tapi tidak melihat harga nego dan tidak mengubah aturan. */
+  function bolehHT() { return bolehHO() || ['CBG', 'CABANG', 'GUDANG'].indexOf(String(typeof currentLoginRole !== 'undefined' ? currentLoginRole : '').toUpperCase()) >= 0; }
+  function terapkanHak() {
+    var tab = $('tabHargaTerbentuk'); if (!tab) return;
+    tab.classList.toggle('ht-non-ho', !bolehHO());
+    if (!bolehHO()) {
+      var aktif = document.querySelector('#htNav button.on');
+      if (aktif && aktif.dataset.p === 'htPAturan') { var b1 = document.querySelector('#htNav button[data-p="htPTaksir"]'); if (b1) b1.click(); }
+    }
+  }
+  /* range nego & harga terendah untuk record tersimpan; kosong bila disimpan akun Cabang/Gudang, maka HO menghitung dari aturan */
+  function negoRecord(r) {
+    var n = angka(r.RANGE_NEGO), t = angka(r.HARGA_TERENDAH);
+    if (n || !bolehHO() || !aturanMuat) return { nego: n, terendah: t };
+    var rin = {}; try { rin = JSON.parse(r.RINCIAN || '{}') || {}; } catch (e) { rin = {}; }
+    var terbentuk = angka(r.HARGA_TERBENTUK); if (!terbentuk) return { nego: 0, terendah: 0 };
+    var ng = hitungNego(String(r.KATEGORI || 'R4').toUpperCase(), terbentuk, rin.laka);
+    return { nego: ng, terendah: ng ? Math.max(0, terbentuk - ng) : 0 };
+  }
 
   /* ---------- navigasi ---------- */
   $('htNav').addEventListener('click', function (e) {
@@ -6061,8 +6083,44 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
       isi('htChasis', u.chasis); isi('htEngine', u.engine); isi('htNama', u.nama); isi('htStnk', u.stnk); isi('htOtr', angka(u.otr) || ''); isi('htTgl', tglIso(u.tglTarik)); isi('htOdo', u.odometer); isi('htOs', angka(u.os) || '');
       if (/R4|MOBIL/i.test(u.kategori)) $('htKat').value = 'R4'; else if (/R2|MOTOR/i.test(u.kategori)) $('htKat').value = 'R2';
       status('htStatusAI', ''); deprManual = false; hitung(); mrpManual = false; htMrpIsi(true);
+      status('htPajakSt', ''); pajakInfo = null; if (!angka($('htPajak').value)) estimasiPajak(true);
     }).catch(function (e) { $('htBtnCari').closest('.ht-card').classList.remove('ht-blur'); status('htStatusAI', e.message, 'err'); });
   };
+
+  /* ---------- estimasi pajak: ambil nominalnya dari menu Cek Pajak Riau (BM) dan Kepri (BP) ---------- */
+  var pajakInfo = null, pajakSibuk = false;
+  function bersihPlat(s) { return String(s || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase(); }
+  function tglPendek(s) { return String(s || '').replace(/^[A-Za-z]+,\s*/, ''); }
+  function estimasiPajak(otomatis) {
+    if (pajakSibuk) return;
+    var np = bersihPlat($('htNopol').value), kode = (np.match(/^([A-Z]{1,2})\d/) || [])[1] || '';
+    var st = function (t, j) { status('htPajakSt', t, j); };
+    if (!np) { if (!otomatis) st('Isi No. Polisi dulu.', 'err'); return; }
+    if (kode !== 'BM' && kode !== 'BP') { if (!otomatis) st('Estimasi otomatis hanya untuk plat BM (Riau) dan BP (Kepri). Untuk plat lain isi manual.', 'err'); return; }
+    var riau = kode === 'BM', ambil;
+    if (riau) {
+      if (!(window.cekPajakRiauUji && window.cekPajakRiauUji.ambil)) { if (!otomatis) st('Menu Cek Pajak Riau belum termuat.', 'err'); return; }
+      ambil = function () { return window.cekPajakRiauUji.ambil(np, ''); };
+    } else {
+      var rk = bersihPlat($('htChasis').value).slice(-4);
+      if (rk.length < 4) { if (!otomatis) st('Cek pajak Kepri butuh 4 digit terakhir nomor rangka. Isi kolom Chasis dulu.', 'err'); return; }
+      if (!(window.cekPajakKepriUji && window.cekPajakKepriUji.ambil)) { if (!otomatis) st('Menu Cek Pajak Kepri belum termuat.', 'err'); return; }
+      ambil = function () { return window.cekPajakKepriUji.ambil(np, rk, false); };
+    }
+    pajakSibuk = true; $('htBtnPajak').disabled = true; st('Mengambil data pajak ' + (riau ? 'Riau' : 'Kepri') + ' ...');
+    ambil().then(function (d) {
+      var total = Math.round(Number(riau ? d.total_bayar : d.total) || 0);
+      if (otomatis && angka($('htPajak').value)) { st('', ''); return; }       /* sudah diisi manual selagi menunggu: jangan ditimpa */
+      if (!total) { st('Data ditemukan, tapi nominal pajaknya 0. Isi manual bila perlu.', 'err'); return; }
+      var jt = riau ? (d.tanggal_jatuh_tempo_formatted || d.tanggal_jatuh_tempo) : d.pkb_lama;
+      var ket = riau ? d.estimasi_jatuh_tempo : (window.cekPajakKepriUji.analisa ? window.cekPajakKepriUji.analisa(d).ket.replace(/\s*\(.*\)\s*$/, '') : '');
+      $('htPajak').value = ribuan(total); $('htPajak').dispatchEvent(new Event('input', { bubbles: true }));
+      pajakInfo = { sumber: riau ? 'RIAU' : 'KEPRI', total: total, jatuhTempo: jt || '', cek: new Date().toISOString().slice(0, 10) };
+      st('Pajak ' + (riau ? 'Riau' : 'Kepri') + ' ' + rp(total) + (jt ? ' · jatuh tempo ' + tglPendek(jt) : '') + (ket ? ' (' + ket + ')' : '') + '. Sudah termasuk STNK/TNKB bila ada di tagihan Bapenda. Silakan ubah bila perlu.', 'ok');
+    }).catch(function (e) { st((e && e.message) || 'Gagal mengambil data pajak.', 'err'); })
+      .then(function () { pajakSibuk = false; $('htBtnPajak').disabled = false; });
+  }
+  $('htBtnPajak').onclick = function () { estimasiPajak(false); };
 
   /* ---------- foto ---------- */
   function kecilkan(file, ringan) {
@@ -6243,7 +6301,7 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
       chasis: $('htChasis').value, engine: $('htEngine').value, tahun: angka($('htTahun').value) || $('htTahun').value, warna: $('htWarna').value, tglTarik: $('htTgl').value, stnk: $('htStnk').value, odometer: $('htOdo').value,
       otr: angka($('htOtr').value), os: angka($('htOs').value), pajak: h.pajak, pasar: h.pasar, pasarAI: hasilAI && hasilAI.pasar ? hasilAI.pasar.tengah : '', pasarMin: hasilAI && hasilAI.pasar ? hasilAI.pasar.min : '', pasarMax: hasilAI && hasilAI.pasar ? hasilAI.pasar.maks : '',
       perbaikan: h.perbaikan, depresiasi: h.depresiasi, terbentuk: h.terbentuk, nego: h.nego, terendah: h.terendah, kondisi: $('htKondisi').value, keyakinan: hasilAI ? hasilAI.keyakinan : '', catatan: hasilAI && hasilAI.pasar ? hasilAI.pasar.dasar : '', pilih: true,
-      statusUnit: $('htStatusUnit').value, baterai: $('htBaterai').value, laka: $('htLaka').value, high: $('htHigh').value,
+      statusUnit: $('htStatusUnit').value, baterai: $('htBaterai').value, laka: $('htLaka').value, high: $('htHigh').value, pajakSumber: pajakInfo && pajakInfo.total === h.pajak ? pajakInfo.sumber : '', pajakCek: pajakInfo && pajakInfo.total === h.pajak ? pajakInfo.cek : '',
       aiPasar: h.ai ? h.ai.pasar : '', aiPerbaikan: h.ai ? h.ai.perbaikan : '', aiDepresiasi: h.ai ? h.ai.depresiasi : '', aiTerbentuk: h.ai ? h.ai.terbentuk : '',
       rusak: rusak.map(function (r) { return { bagian: r.bagian, tingkat: r.tingkat, min: angka(r.min), maks: angka(r.maks), ai: angka(r.ai), ho: angka(r.pakai), catatan: r.catatan || '' }; }) };
   }
@@ -6254,9 +6312,9 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
   };
   function barisServer(u) {
     return { ID: u.serverId || '', CABANG: u.cabang, KATEGORI: u.kategori, NO_KONTRAK: u.noKontrak, NAMA: u.nama, NOPOL: u.nopol, TYPE: u.type, CHASIS: u.chasis, ENGINE: u.engine, TAHUN: u.tahun, WARNA: u.warna, TGL_TARIK: u.tglTarik, STNK: u.stnk, ODOMETER: u.odometer,
-      OTR: u.otr, OS: u.os, PASAR: u.pasar, PASAR_MIN: u.pasarMin, PASAR_MAX: u.pasarMax, PAJAK_ADM: u.pajak, BIAYA_PERBAIKAN: u.perbaikan, DEPRESIASI: u.depresiasi, HARGA_TERBENTUK: u.terbentuk, RANGE_NEGO: u.nego, HARGA_TERENDAH: u.terendah,
+      OTR: u.otr, OS: u.os, PASAR: u.pasar, PASAR_MIN: u.pasarMin, PASAR_MAX: u.pasarMax, PAJAK_ADM: u.pajak, BIAYA_PERBAIKAN: u.perbaikan, DEPRESIASI: u.depresiasi, HARGA_TERBENTUK: u.terbentuk, RANGE_NEGO: bolehHO() ? u.nego : '', HARGA_TERENDAH: bolehHO() ? u.terendah : '',
       KONDISI: u.kondisi, KEYAKINAN: u.keyakinan, CATATAN_AI: u.catatan, NO_SURAT: $('htSuratNo').value, STATUS: 'DIAJUKAN',
-      RINCIAN: JSON.stringify({ rusak: u.rusak || [], aiPasar: u.aiPasar, aiPerbaikan: u.aiPerbaikan, aiDepresiasi: u.aiDepresiasi, aiTerbentuk: u.aiTerbentuk, statusUnit: u.statusUnit, baterai: u.baterai, laka: u.laka, high: u.high }) };
+      RINCIAN: JSON.stringify({ rusak: u.rusak || [], aiPasar: u.aiPasar, aiPerbaikan: u.aiPerbaikan, aiDepresiasi: u.aiDepresiasi, aiTerbentuk: u.aiTerbentuk, statusUnit: u.statusUnit, baterai: u.baterai, laka: u.laka, high: u.high, pajakSumber: u.pajakSumber || '', pajakCek: u.pajakCek || '' }) };
   }
   $('htBtnSimpanLangsung').onclick = function () {
     var u = ambilUnit(), m = cekUnit(u); if (m) { status('htStatusSimpan', m, 'err'); return; }
@@ -6305,7 +6363,7 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
     var aiP = rin.aiPasar != null && rin.aiPasar !== '' ? rin.aiPasar : ((angka(r.PASAR_MIN) && angka(r.PASAR_MAX)) ? Math.round((angka(r.PASAR_MIN) + angka(r.PASAR_MAX)) / 2) : '');
     return { kategori: r.KATEGORI, cabang: r.CABANG, noKontrak: r.NO_KONTRAK, nama: r.NAMA, nopol: r.NOPOL, type: r.TYPE, chasis: r.CHASIS, engine: r.ENGINE, tahun: r.TAHUN, warna: r.WARNA,
       tglTarik: String(r.TGL_TARIK || '').slice(0, 10), stnk: String(r.STNK || '').slice(0, 10), odometer: r.ODOMETER, otr: angka(r.OTR), os: angka(r.OS), pajak: angka(r.PAJAK_ADM), pasar: angka(r.PASAR),
-      perbaikan: angka(r.BIAYA_PERBAIKAN), depresiasi: angka(r.DEPRESIASI), terbentuk: angka(r.HARGA_TERBENTUK), nego: angka(r.RANGE_NEGO), terendah: angka(r.HARGA_TERENDAH), kondisi: r.KONDISI,
+      perbaikan: angka(r.BIAYA_PERBAIKAN), depresiasi: angka(r.DEPRESIASI), terbentuk: angka(r.HARGA_TERBENTUK), nego: negoRecord(r).nego, terendah: negoRecord(r).terendah, kondisi: r.KONDISI,
       keyakinan: r.KEYAKINAN, catatan: r.CATATAN_AI, aiPasar: aiP, aiPerbaikan: rin.aiPerbaikan, aiDepresiasi: rin.aiDepresiasi, aiTerbentuk: rin.aiTerbentuk, statusUnit: rin.statusUnit, baterai: rin.baterai, laka: rin.laka,
       rusak: rin.rusak || [], tglInput: String(r.TGL_INPUT || '').slice(0, 10), noSurat: r.NO_SURAT };
   }
@@ -6353,6 +6411,7 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
       ['Range nego', '-', u.nego ? R(u.nego) : '-', ''], ['Harga terendah (setelah nego)', '-', u.nego ? R(u.terendah) : '-', ''],
       ['O/S', R(u.os), R(u.os), ''], ['Potensi LOR vs O/S', lor(tAIh), lor(u.terbentuk), '']
     ];
+    if (!bolehHO()) cb = cb.filter(function (b) { return b[0] !== 'Range nego' && String(b[0]).indexOf('Harga terendah') !== 0; });
     doc.autoTable({ startY: y, head: [['Komponen', 'Taksiran AI', 'Tafsiran HO', 'Selisih (HO - AI)']], body: cb, theme: 'grid', styles: { fontSize: 8.5, cellPadding: 1.8, lineColor: [203, 213, 225], lineWidth: 0.15 },
       headStyles: { fillColor: [15, 37, 64], textColor: 255, halign: 'center' }, columnStyles: { 0: { cellWidth: 60 }, 1: { halign: 'right', fillColor: [238, 242, 255] }, 2: { halign: 'right', fillColor: [254, 243, 199] }, 3: { halign: 'right' } }, margin: { left: M, right: M },
       didParseCell: function (h) { if (h.section === 'head' && h.column.index === 1) h.cell.styles.fillColor = [67, 56, 202]; if (h.section === 'head' && h.column.index === 2) h.cell.styles.fillColor = [180, 83, 9]; if (h.section === 'body' && h.row.index === 4) { h.cell.styles.fillColor = h.column.index === 2 ? [253, 230, 138] : h.column.index === 1 ? [199, 210, 254] : [226, 232, 240]; } } });
@@ -6521,7 +6580,7 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
   /* ---------- report HO ---------- */
   function muatReport() {
     if (sedangMuat) return; sedangMuat = true; status('htStatusReport', 'Mengambil report...');
-    run('htDaftar').then(function (d) { reportData = d || []; isiFilterCab(); renderReport(); status('htStatusReport', reportData.length + ' record dimuat.', 'ok'); })
+    run('htDaftar').then(function (d) { reportData = (typeof lingkupSaring === 'function' && !bolehHO()) ? lingkupSaring(d || []) : (d || []); isiFilterCab(); renderReport(); status('htStatusReport', reportData.length + ' record dimuat.', 'ok'); })
       .catch(function (e) { status('htStatusReport', e.message, 'err'); }).then(function () { sedangMuat = false; });
   }
   function isiFilterCab() {
@@ -6550,14 +6609,14 @@ window.addEventListener('load', function () { setTimeout(function () { if (!cmdS
   });
   $('htBtnXlsReport').onclick = function () {
     var d = saring(); if (!d.length) { status('htStatusReport', 'Tidak ada data.', 'err'); return; }
-    var kol = ['TGL_INPUT', 'CABANG', 'KATEGORI', 'NO_KONTRAK', 'NOPOL', 'TYPE', 'TAHUN', 'OTR', 'OS', 'PASAR', 'PASAR_MIN', 'PASAR_MAX', 'PAJAK_ADM', 'BIAYA_PERBAIKAN', 'DEPRESIASI', 'HARGA_TERBENTUK', 'RANGE_NEGO', 'HARGA_TERENDAH', 'KEYAKINAN', 'NO_SURAT', 'STATUS'];
-    var aoa = [kol.concat(['LOR %'])].concat(d.map(function (r) { var l = lorPersen(r); return kol.map(function (k) { return /OTR|OS|PASAR|PAJAK|BIAYA|DEPRESIASI|HARGA|RANGE/.test(k) ? angka(r[k]) : r[k]; }).concat([l == null ? '' : +l.toFixed(2)]); }));
+    var kol = ['TGL_INPUT', 'CABANG', 'KATEGORI', 'NO_KONTRAK', 'NOPOL', 'TYPE', 'TAHUN', 'OTR', 'OS', 'PASAR', 'PASAR_MIN', 'PASAR_MAX', 'PAJAK_ADM', 'BIAYA_PERBAIKAN', 'DEPRESIASI', 'HARGA_TERBENTUK'].concat(bolehHO() ? ['RANGE_NEGO', 'HARGA_TERENDAH'] : [], ['KEYAKINAN', 'NO_SURAT', 'STATUS']);
+    var aoa = [kol.concat(['LOR %'])].concat(d.map(function (r) { var l = lorPersen(r); var ng = negoRecord(r); return kol.map(function (k) { return k === 'RANGE_NEGO' ? ng.nego : k === 'HARGA_TERENDAH' ? ng.terendah : /OTR|OS|PASAR|PAJAK|BIAYA|DEPRESIASI|HARGA|RANGE/.test(k) ? angka(r[k]) : r[k]; }).concat([l == null ? '' : +l.toFixed(2)]); }));
     var ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'HARGA TERBENTUK'); XLSX.writeFile(wb, 'Report Harga Terbentuk.xlsx');
   };
 
   /* ---------- mulai ---------- */
   muatLokal(); renderDaftar(); renderTtd(); renderRusak();
-  window.htMuat = function () { if (!bolehHO()) return; muatAturan(); renderDaftar(); };
+  window.htMuat = function () { if (!bolehHT()) return; terapkanHak(); muatAturan(); renderDaftar(); };
   window.htTes = { hitung: hitung, buatExcel: tulisExcel, daftar: function () { return daftar; }, set: function (d) { daftar = d; renderDaftar(); } };
 })();
 </script>
@@ -9181,7 +9240,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=API;else{root.LM=r
       doc.save("Rekap Pajak Kepri " + new Date().toISOString().slice(0, 10) + ".pdf");
     } catch (e) { stM("Gagal membuat PDF: " + (e && e.message || e), "err"); }
   };
-  window.cekPajakKepriUji = { tampil: tampil, analisa: analisa };
+  window.cekPajakKepriUji = { tampil: tampil, analisa: analisa, ambil: ambil };
 })();
 </script>
     <!-- ===== CEK PAJAK KENDARAAN SUMUT (pintasan ke situs Bapenda Sumut) ===== -->
@@ -12169,6 +12228,9 @@ function masukAplikasi(u) {
     const el = document.getElementById(id);
     if (el) el.style.display = bolehLihat ? "" : "none";
   });
+  /* Harga Terbentuk: juga untuk Cabang & Gudang (tanpa harga nego dan tanpa aturan) */
+  const menuHt = document.getElementById("btnTabHargaTerbentuk");
+  if (menuHt && ["CBG", "CABANG", "GUDANG"].indexOf(String(currentLoginRole || "").toUpperCase()) >= 0) menuHt.style.display = "";
   /* Kelola Pengguna: HO, AREA, dan CABANG (masing-masing hanya akun di bawahnya) */
   const tbUser = document.getElementById("btnTabUser");
   if (tbUser) tbUser.style.display = kuBolehBuatApa().length ? "" : "none";
@@ -12181,7 +12243,7 @@ function masukAplikasi(u) {
   if (modeGudang) {
     document.body.classList.add("gudang");
     document.querySelectorAll(".side-nav .tab-btn").forEach(el => {
-      el.style.display = (el.id === "btnTabBast" || el.id === "btnTabKelengkapan" || el.id === "btnTabGabung" || menuCekPajak.indexOf(el.id) >= 0) ? "" : "none";
+      el.style.display = (el.id === "btnTabBast" || el.id === "btnTabKelengkapan" || el.id === "btnTabGabung" || el.id === "btnTabHargaTerbentuk" || menuCekPajak.indexOf(el.id) >= 0) ? "" : "none";
     });
   }
   /* Form BAST Gudang: sementara tidak untuk akun CABANG / AREA (HO & GUDANG tetap bisa) */
@@ -23823,7 +23885,7 @@ function gbGabung() {
     tabGrafik: 'Grafik', tabTarikanJualan: 'Tren Tarik', tabLor: 'LOR',
     tabAging: 'Aging', tabLapMeeting: 'Meeting', tabStockAyda: 'AYDA', tabPembiayaan: 'Dealer', tabPbDatun: 'Datun', tabTac: 'TAC',
     tabSorumBekas: 'Kalkulator', tabDanaTunai: 'Dana Tunai', tabMotorBekas: 'Motor', tabGabungBerkas: 'Gabung',
-    tabKpiCmo: 'KPI CMO', tabCekPajak: 'Pajak Riau', tabCekPajakKepri: 'Pajak Kepri', tabCekPajakSumut: 'Pajak Sumut', tabBastGudang: 'BAST', tabKelengkapan: 'Kelengkapan', tabHargaAyda: 'Harga AYDA', tabTipeTahun: 'Tipe', tabKelolaUser: 'Pengguna'
+    tabKpiCmo: 'KPI CMO', tabCekPajak: 'Pajak Riau', tabCekPajakKepri: 'Pajak Kepri', tabCekPajakSumut: 'Pajak Sumut', tabBastGudang: 'BAST', tabKelengkapan: 'Kelengkapan', tabHargaAyda: 'Harga AYDA', tabHargaTerbentuk: 'Terbentuk', tabTipeTahun: 'Tipe', tabKelolaUser: 'Pengguna'
   };
   var UTAMA = ['tabDashboard', 'tabSorumBekas', 'tabDanaTunai', 'tabLapMeeting'];
   /* label menu bawah untuk akun CMO / CMC */
@@ -31482,10 +31544,12 @@ var UCNCR = (function () {
       jto: ['JTO'], bast: ['BAST'], asr: ['JENISASR', 'JENISASURANSI'], dklk: ['KETDKLK', 'DKLK'], nama: ['NAMA', 'NAMAKONSUMEN'], nik: ['NIK'],
       os: ['OS', 'OUTSTANDING', 'TOTALOS', 'OSPOKOK', 'OSAWAL'], wil: ['WILAYAH', 'WIL', 'AREA'],
       tipe: ['TIPE', 'TYPE', 'TIPEUNIT', 'TYPEUNIT', 'JENISUNIT', 'MODEL', 'NAMAUNIT', 'TIPEKENDARAAN', 'TYPEKENDARAAN', 'UNIT'],
-      dppct: ['PERSENDP', 'DPPERSEN', 'PERSENTASEDP', 'DPPERSENTASE', 'PCTDP', 'DPPCT'], dpnom: ['DP', 'DPNOMINAL', 'NOMINALDP', 'JUMLAHDP', 'UANGMUKA', 'DPRP'], otr: ['OTR', 'HARGAOTR', 'HARGAKENDARAAN'] };
+      dppct: ['PERSENDP', 'DPPERSEN', 'PERSENTASEDP', 'DPPERSENTASE', 'PCTDP', 'DPPCT'], dpnom: ['DP', 'DPNOMINAL', 'NOMINALDP', 'JUMLAHDP', 'UANGMUKA', 'DPRP'], otr: ['OTR', 'HARGAOTR', 'HARGAKENDARAAN'], cmo: ['CMO', 'NAMACMO', 'NAMASALES', 'SALES', 'MARKETING', 'NAMAMARKETING', 'CMOSALES'] };
     var ix = {}, kolom = [], c;
     for (c = 0; c < kepala.length; c++) { var h = String(kepala[c] == null ? '' : kepala[c]).trim(); if (h) kolom.push({ i: c, h: h, n: norm(h) }); }
     Object.keys(peta).forEach(function (k) { var f = kolom.filter(function (x) { return peta[k].indexOf(x.n) >= 0; })[0]; ix[k] = f ? f.i : -1; });
+    if (ix.cmo < 0) { var fc = kolom.filter(function (x) { return /CMO/.test(x.n); })[0]; if (fc) ix.cmo = fc.i; }
+    DEFS = DEFS.filter(function (d) { return d[0] !== 'cmo'; }); if (ix.cmo >= 0) DEFS.push(['cmo', 'CMO', function (r) { return r.cmo; }]);
     S.osKolom = ix.os >= 0 ? (kolom.filter(function (x) { return x.i === ix.os; })[0] || {}).h : '';
     if (ix.os < 0) {
       var rm = kolom.filter(function (x) { return /^RUMUS/.test(x.n); })[0];
@@ -31509,10 +31573,14 @@ var UCNCR = (function () {
       r.cari = '';
       r.os = angkaRp(g('os')); r.tipe = String(g('tipe')).trim().toUpperCase() || '(KOSONG)'; r.dp = hitungDp(g('dppct'), g('dpnom'), g('otr'));
       var wl = String(g('wil')).trim().toUpperCase(); r.wil = wl || (typeof getWilayahDariCabang === 'function' ? getWilayahDariCabang(r.cab) : '(KOSONG)');
+      r.area = AREA_DARI_WIL[r.wil] || '(KOSONG)'; r.cmo = ix.cmo >= 0 ? (String(g('cmo')).trim().toUpperCase() || '(KOSONG)') : '';
       r.key = kolom.map(function (k) { var v = row[k.i]; if (k.tipe === 'tgl') { var t = parseTgl(v); return t ? t.getTime() : 0; } return String(v == null ? '' : v).toUpperCase(); });
       r.tampil = kolom.map(function (k) { var v = row[k.i]; if (k.tipe === 'tgl') { var t = parseTgl(v); return t ? tglId(t) : String(v == null ? '' : v); } return String(v == null ? '' : v); });
       data.push(r);
     });
+    var Lk = (typeof lingkupInfo === 'function') ? lingkupInfo() : null, uc = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
+    var lingkup = Lk && uc ? (Lk.role === 'AREA' ? 'Area ' : 'Cabang ') + String(uc.cabang || '').toUpperCase() : '';
+    Object.keys(MODE).forEach(function (mm) { var p = document.querySelector('#' + MODE[mm].tab + ' .ucr-kepala p'); if (p) p.innerHTML = MODE[mm].sub + ' &middot; sumber sheet UCNC' + (lingkup ? ' &middot; <b>' + esc(lingkup) + '</b>' : ''); });
     S.data = data; S.kolom = kolom; S.ix = ix; S.waktu = new Date(); S.lain = lain; S.header = kolom.map(function (k) { return k.h; });
     status('success', '');
     Object.keys(MODE).forEach(function (m) { V[m].hal = 1; isiFilter(m); });
@@ -31531,7 +31599,7 @@ var UCNCR = (function () {
       '<div class="ucr-card"><div class="ucr-filter" id="' + q('ucr-filter') + '"></div></div>' +
       '<div class="ucr-sec" data-k="grafik">Grafik Analisis</div>' +
       '<div class="ucr-charts">' +
-      ['Total OS per Bulan', 'Pencapaian Unit per Cabang', 'Pencapaian per Wilayah (Unit)', 'Total Unit per Bulan'].map(function (t, i) { return '<div class="ucr-card"><h3>' + t + '</h3><div class="ucr-cv"><canvas id="' + q('ucrC' + (i + 1)) + '"></canvas><div class="ucr-ket" id="' + q('ucrK' + (i + 1)) + '" style="display:none"></div></div></div>'; }).join('') +
+      ['Total OS per Bulan', 'Pencapaian Unit per Cabang', 'Pencapaian per Wilayah (Unit)', 'Total Unit per Bulan', 'Pencapaian per Area (Unit)', 'Pencapaian per CMO (Unit)'].map(function (t, i) { return '<div class="ucr-card"><h3>' + t + '</h3><div class="ucr-cv"><canvas id="' + q('ucrC' + (i + 1)) + '"></canvas><div class="ucr-ket" id="' + q('ucrK' + (i + 1)) + '" style="display:none"></div></div></div>'; }).join('') +
       '</div>' +
       '<div class="ucr-sec" data-k="detail">Detail Kontrak</div>' +
       '<div class="ucr-card"><div class="ucr-tb"><table><thead id="' + q('ucr-thead') + '"></thead><tbody id="' + q('ucr-tbody') + '"></tbody></table></div><div class="ucr-foot" id="' + q('ucr-foot') + '"></div></div>' +
@@ -31555,7 +31623,8 @@ var UCNCR = (function () {
   }
 
   /* ---------- filter ---------- */
-  var DEFS = [['bulan', 'Bulan (BAST)', function (r) { return r.ym; }, function (v) { return ymLabel(v); }], ['wil', 'Wilayah', function (r) { return r.wil; }], ['cab', 'Cabang', function (r) { return r.cab; }],
+  var AREA_DARI_WIL = { RIAU: 'RIAU-KEPRI', KEPRI: 'RIAU-KEPRI', SUMBAR: 'PADANG', PADANG: 'PADANG', SUMUT: 'SUMUT-ACEH', ACEH: 'SUMUT-ACEH' };
+  var DEFS = [['bulan', 'Bulan (BAST)', function (r) { return r.ym; }, function (v) { return ymLabel(v); }], ['area', 'Area', function (r) { return r.area; }], ['wil', 'Wilayah', function (r) { return r.wil; }], ['cab', 'Cabang', function (r) { return r.cab; }],
     ['tipe', 'Tipe', function (r) { return r.tipe; }], ['dklk', 'DK / LK', function (r) { return r.dklk; }]];
   function baris(m) { return S.data ? S.data.filter(function (r) { return r.jenis === m; }) : []; }
   function isiFilter(m) {
@@ -31628,6 +31697,20 @@ var UCNCR = (function () {
       ket('ucrK4-' + m, '');
       buat('ucrC4-' + m, { type: 'bar', data: { labels: bl.map(ymPendek), datasets: [{ label: 'Unit', data: bl.map(function (k) { return nb4(k); }), backgroundColor: '#16a34a', borderRadius: 4 }] },
         options: { plugins: { legend: { display: false }, tooltip: { callbacks: { title: function (c) { return ymLabel(bl[c[0].dataIndex]); }, label: function (c) { return ' ' + nf(c.parsed.y) + ' unit'; } } } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } } });
+    }
+    /* 5. Pencapaian per area (unit; OS di tooltip) */
+    var ar = {}; rows.forEach(function (r) { var o = ar[r.area] || (ar[r.area] = { n: 0, os: 0 }); o.n++; o.os += r.os; });
+    var ak = Object.keys(ar).sort(function (a, b) { return ar[b].n - ar[a].n; });
+    buat('ucrC5-' + m, { type: 'bar', data: { labels: ak, datasets: [{ label: 'Unit', data: ak.map(function (k) { return ar[k].n; }), backgroundColor: WARNA.slice(0, ak.length).concat(WARNA), borderRadius: 4 }] },
+      options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { var o = ar[c.label]; return [' ' + nf(o.n) + ' unit'].concat(S.ix.os >= 0 ? [' OS: Rp ' + nf(o.os)] : []); } } } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } } });
+    /* 6. Pencapaian per CMO (15 teratas; OS di tooltip) */
+    if (S.ix.cmo < 0) ket('ucrK6-' + m, 'Kolom CMO tidak ditemukan di sheet UCNC (tidak ada header yang memuat kata CMO / SALES). ' + hdr);
+    else {
+      ket('ucrK6-' + m, '');
+      var cm = {}; rows.forEach(function (r) { var o = cm[r.cmo] || (cm[r.cmo] = { n: 0, os: 0 }); o.n++; o.os += r.os; });
+      var ck = Object.keys(cm).sort(function (a, b) { return cm[b].n - cm[a].n; }).slice(0, 15);
+      buat('ucrC6-' + m, { type: 'bar', data: { labels: ck, datasets: [{ label: 'Unit', data: ck.map(function (k) { return cm[k].n; }), backgroundColor: '#f0b429', borderRadius: 4 }] },
+        options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { var o = cm[c.label]; return [' ' + nf(o.n) + ' unit'].concat(S.ix.os >= 0 ? [' OS: Rp ' + nf(o.os)] : []); } } } }, scales: { x: { beginAtZero: true }, y: { grid: { display: false } } } } });
     }
   }
   function tabel(m, rows) {
