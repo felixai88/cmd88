@@ -12279,7 +12279,7 @@ function masukAplikasi(u) {
     /* CMC: kalkulator + menu Pembiayaan Dana Tunai (data cabangnya sendiri) */
     const modeCmc = currentLoginRole === "CMC";
     if (modeCmc) document.body.classList.add("cmc");
-    const menuCmo = ["btnTabSorum", "btnTabDatun", "btnTabMotor", "btnTabGabung", "btnTabKpiCmo"].concat(menuCekPajak, modeCmc ? ["btnTabPbDatun"] : []);
+    const menuCmo = ["btnTabSorum", "btnTabDatun", "btnTabMotor", "btnTabGabung", "btnTabKpiCmo", "btnTabInvDatun"].concat(menuCekPajak, modeCmc ? ["btnTabPbDatun"] : []);
     document.querySelectorAll(".side-nav .tab-btn").forEach(el => {
       if (menuCmo.indexOf(el.id) < 0) el.style.display = "none";
     });
@@ -30999,6 +30999,17 @@ var DTREPORT = (function () {
   var WARNA = ['#2563eb', '#f0b429', '#16a34a', '#e2432c', '#8b5cf6', '#06b6d4', '#f97316', '#ec4899', '#14b8a6', '#64748b', '#84cc16', '#a855f7'];
 
   function el(id) { return document.getElementById(id); }
+  /* tampilan per role: HO (semua), AREA (cabang di areanya), CAB (Cabang & CMC: cabangnya sendiri, per CMO), CMO (datanya sendiri, per dealer) */
+  function mode() {
+    var u = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
+    var r = String((u && u.role) || (typeof currentLoginRole !== 'undefined' ? currentLoginRole : 'HO')).toUpperCase();
+    return r === 'HO' ? 'HO' : r === 'AREA' ? 'AREA' : r === 'CMO' ? 'CMO' : 'CAB';
+  }
+  function labelLingkup() {
+    var u = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null, m = mode();
+    if (m === 'HO' || !u) return '';
+    return m === 'AREA' ? 'Area ' + (u.cabang || '') : m === 'CMO' ? 'CMO ' + (u.nama || u.username || '') : 'Cabang ' + (u.cabang || '');
+  }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function norm(t) { return String(t == null ? '' : t).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
   function angka(v) {
@@ -31125,11 +31136,11 @@ var DTREPORT = (function () {
     var ix = S.ix, f = [
       { id: 'bulan', label: 'Bulan', ada: true, get: function (r) { return r.ym; }, fmt: ymLabel },
       { id: 'tahun', label: 'Tahun', ada: true, get: function (r) { return r.ym.slice(0, 4); } },
-      { id: 'wil', label: 'Wilayah', ada: ix.wil >= 0, get: function (r) { return r.wil; } },
-      { id: 'cab', label: 'Cabang', ada: ix.cab >= 0, get: function (r) { return r.cab; } },
+      { id: 'wil', label: 'Wilayah', ada: ix.wil >= 0 && (mode() === 'HO' || mode() === 'AREA'), get: function (r) { return r.wil; } },
+      { id: 'cab', label: 'Cabang', ada: ix.cab >= 0 && (mode() === 'HO' || mode() === 'AREA'), get: function (r) { return r.cab; } },
       { id: 'r', label: 'R2 / R4', ada: ix.r >= 0, get: function (r) { return r.r; } },
       { id: 'tenor', label: 'Tenor', ada: ix.tenor >= 0, get: function (r) { return r.tenor; }, fmt: function (v) { return v + ' bln'; }, num: true },
-      { id: 'cmo', label: 'CMO', ada: ix.cmo >= 0, get: function (r) { return r.cmo; } },
+      { id: 'cmo', label: 'CMO', ada: ix.cmo >= 0 && mode() !== 'CMO', get: function (r) { return r.cmo; } },
       { id: 'dealer', label: 'Dealer', ada: ix.dealer >= 0, get: function (r) { return r.dealer; } },
       { id: 'unit', label: 'Unit / Jenis Kendaraan', ada: ix.unit >= 0, get: function (r) { return r.unit; } },
       { id: 'status', label: 'Status Pengajuan', ada: ix.status >= 0, get: function (r) { return r.status; } }
@@ -31183,7 +31194,7 @@ var DTREPORT = (function () {
     if (!S.defs) { isiFilter(); }
     if (!S.filter || S.filter.q == null) ambilFilter();
     var rows = saring(); S.baris = rows;
-    el('dtrHint').textContent = 'Periode: ' + periodeLabel(rows) + ' · ' + nf(rows.length) + ' dari ' + nf(S.data.length) + ' data';
+    el('dtrHint').textContent = (labelLingkup() ? labelLingkup() + ' · ' : '') + 'Periode: ' + periodeLabel(rows) + ' · ' + nf(rows.length) + ' dari ' + nf(S.data.length) + ' data';
     kpi(rows); grafik(rows); ranking(rows); tabel(); terapHide();
   }
   /* ---------- sembunyikan / tampilkan kartu & bagian (klik judul) ---------- */
@@ -31261,7 +31272,9 @@ var DTREPORT = (function () {
         scales: { y: sumbuN, x: { grid: { display: false } } } } });
     var ket = el('dtrKetE'); if (ket) ket.textContent = nK > 1 ? 'Hari ini tgl ' + N + ': ' + ymPendek(kb[nK - 1]) + ' = ' + nf(cut[kb[nK - 1]]) + ' unit vs ' + ymPendek(kb[nK - 2]) + ' = ' + nf(cut[kb[nK - 2]]) + ' unit (' + (cut[kb[nK - 1]] - cut[kb[nK - 2]] >= 0 ? '+' : '') + nf(cut[kb[nK - 1]] - cut[kb[nK - 2]]) + ')' : '';
     // B & C. per cabang (horizontal): total unit dan OS
-    var cab = agg(rows, function (r) { return r.cab; });
+    var md = mode(), kg = md === 'CMO' ? 'dealer' : md === 'CAB' ? 'cmo' : 'cab', nkg = md === 'CMO' ? 'Dealer' : md === 'CAB' ? 'CMO' : 'Cabang';
+    [['dtrCB', 'Total Unit per '], ['dtrCC', 'OS per ']].forEach(function (x) { var cv = el(x[0]), h = cv && cv.closest('.card') && cv.closest('.card').querySelector('h2'); if (h) h.textContent = x[1] + nkg; });
+    var cab = agg(rows, function (r) { return r[kg]; });
     var cn = urutDesc(cab, 'n').slice(0, 15), co = urutDesc(cab, 'os').slice(0, 15);
     buat('dtrCB', { type: 'bar', data: { labels: cn.map(function (x) { return x.k; }), datasets: [{ label: 'Total unit', data: cn.map(function (x) { return x.n; }), backgroundColor: '#2563eb', borderRadius: 5 }] },
       options: { indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return ' ' + nf(c.parsed.x) + ' unit'; } } } }, scales: { x: sumbuN, y: { grid: { display: false } } } } });
@@ -31295,13 +31308,14 @@ var DTREPORT = (function () {
     return h;
   }
   function ranking(rows) {
-    var cab = agg(rows, function (r) { return r.cab; }), cmo = agg(rows, function (r) { return r.cmo; }), wil = agg(rows, function (r) { return r.wil; });
-    var unit = function (x) { return nf(x.n) + ' unit'; }, kosongSub = function () { return ''; };
-    var h = rankKartu('Cabang · Total Unit', cab, 'n', function (v) { return nf(v) + ' unit'; }, kosongSub) + rankKartu('Cabang · OS', cab, 'os', rp, unit);
+    var md = mode(), cab = agg(rows, function (r) { return r.cab; }), cmo = agg(rows, function (r) { return r.cmo; }), wil = agg(rows, function (r) { return r.wil; });
+    var unit = function (x) { return nf(x.n) + ' unit'; }, kosongSub = function () { return ''; }, h = '';
+    if (md === 'HO' || md === 'AREA') h += rankKartu('Cabang · Total Unit', cab, 'n', function (v) { return nf(v) + ' unit'; }, kosongSub) + rankKartu('Cabang · OS', cab, 'os', rp, unit);
+    else if (md === 'CAB' && S.ix.cmo >= 0) h += rankKartu('CMO · Total Unit', cmo, 'n', function (v) { return nf(v) + ' unit'; }, kosongSub) + rankKartu('CMO · OS', cmo, 'os', rp, unit);
     if (S.ix.dealer >= 0) h += rankKartu('Dealer · Kontribusi (OS)', agg(rows, function (r) { return r.dealer; }), 'os', rp, unit);
     if (S.ix.unit >= 0) h += rankKartu('Unit / Jenis Kendaraan · OS', agg(rows, function (r) { return r.unit; }), 'os', rp, unit);
-    if (S.ix.cmo >= 0) h += rankKartu('CMO · OS', cmo, 'os', rp, unit);
-    if (S.ix.wil >= 0) h += rankKartu('Wilayah · OS', wil, 'os', rp, unit);
+    if (S.ix.cmo >= 0 && (md === 'HO' || md === 'AREA')) h += rankKartu('CMO · OS', cmo, 'os', rp, unit);
+    if (S.ix.wil >= 0 && (md === 'HO' || md === 'AREA')) h += rankKartu('Wilayah · OS', wil, 'os', rp, unit);
     el('dtrRank').innerHTML = h;
   }
 
