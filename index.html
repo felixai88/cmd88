@@ -4375,6 +4375,18 @@ body.cmd #tabInvUc, body.cmd #tabMobilBaru { --ucr-tx:#fbf3ea; --ucr-mut:#dcc7b5
 .ucr-bar { display:inline-block; width:64px; height:7px; border-radius:6px; background:var(--ucr-bg2); vertical-align:middle; margin-right:6px; overflow:hidden; }
 .ucr-bar i { display:block; height:100%; background:#2563eb; border-radius:6px; }
 .ucr-ket select { margin:6px 0; padding:6px 8px; border-radius:8px; max-width:100%; }
+
+.ucr-rankbox { height:auto !important; max-height:340px; overflow-y:auto; overflow-x:hidden; }
+.ucr-leg { display:flex; gap:14px; font-size:11.5px; color:var(--ucr-mut); margin-bottom:8px; }
+.ucr-leg i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+.ucr-hb-row { display:grid; grid-template-columns:minmax(80px,32%) 1fr; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid var(--ucr-line); }
+.ucr-hb-row:last-child { border-bottom:0; }
+.ucr-hb-nm { font-size:12.5px; font-weight:600; color:var(--ucr-tx); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ucr-hb-nm small { display:block; font-weight:500; font-size:10.5px; color:var(--ucr-mut); }
+.ucr-hb-line { display:flex; align-items:center; gap:8px; margin:2px 0; }
+.ucr-hb-b { flex:1; height:10px; border-radius:6px; background:var(--ucr-bg2); overflow:hidden; min-width:40px; }
+.ucr-hb-b i { display:block; height:100%; border-radius:6px; }
+.ucr-hb-line b { font-size:11.5px; min-width:92px; text-align:right; color:var(--ucr-tx); white-space:nowrap; }
 </style>
 <style>/* ==========================================================================
    REDESIGN v4 — Capella Ledger: navy flat, emas sebagai aksen hemat, khas
@@ -31555,15 +31567,14 @@ var UCNCR = (function () {
       jto: ['JTO'], bast: ['BAST'], asr: ['JENISASR', 'JENISASURANSI'], dklk: ['KETDKLK', 'DKLK'], nama: ['NAMA', 'NAMAKONSUMEN'], nik: ['NIK'],
       os: ['OS', 'OUTSTANDING', 'TOTALOS', 'OSPOKOK', 'OSAWAL'], wil: ['WILAYAH', 'WIL', 'AREA'],
       tipe: ['TIPE', 'TYPE', 'TIPEUNIT', 'TYPEUNIT', 'JENISUNIT', 'MODEL', 'NAMAUNIT', 'TIPEKENDARAAN', 'TYPEKENDARAAN', 'UNIT'],
-      dppct: ['PERSENDP', 'DPPERSEN', 'PERSENTASEDP', 'DPPERSENTASE', 'PCTDP', 'DPPCT'], dpnom: ['DP', 'DPNOMINAL', 'NOMINALDP', 'JUMLAHDP', 'UANGMUKA', 'DPRP'], otr: ['OTR', 'HARGAOTR', 'HARGAKENDARAAN'], cmo: ['MKT', 'CMO', 'NAMACMO', 'NAMASALES', 'SALES', 'MARKETING', 'NAMAMARKETING', 'CMOSALES'], sh: ['SH', 'SHOWROOM', 'NAMASHOWROOM', 'SORUM', 'SOROM'], dealer: ['DEALER', 'NAMADEALER'] };
+      dppct: ['PERSENDP', 'DPPERSEN', 'PERSENTASEDP', 'DPPERSENTASE', 'PCTDP', 'DPPCT'], dpnom: ['DP', 'DPNOMINAL', 'NOMINALDP', 'JUMLAHDP', 'UANGMUKA', 'DPRP'], otr: ['OTR', 'HARGAOTR', 'HARGAKENDARAAN'], cmo: ['NAMASURVEYOR', 'SURVEYOR'], sh: ['NAMAMO', 'MO'], dealer: ['DEALER', 'NAMADEALER'] };
     var ix = {}, kolom = [], c;
     for (c = 0; c < kepala.length; c++) { var h = String(kepala[c] == null ? '' : kepala[c]).trim(); if (h) kolom.push({ i: c, h: h, n: norm(h) }); }
     Object.keys(peta).forEach(function (k) { var f = kolom.filter(function (x) { return peta[k].indexOf(x.n) >= 0; })[0]; ix[k] = f ? f.i : -1; });
     if (ix.os < 0) { var fo0 = kolom.filter(function (x) { return /^OS|OUTSTANDING|SISAHUTANG|SALDOPOKOK/.test(x.n); })[0]; if (fo0) ix.os = fo0.i; }
     var osPref = ''; try { osPref = localStorage.getItem('ucncOsKolom') || ''; } catch (e) { }
     if (osPref) { var fo1 = kolom.filter(function (x) { return x.n === osPref; })[0]; if (fo1) ix.os = fo1.i; }
-    if (ix.cmo < 0) { var fc = kolom.filter(function (x) { return /CMO/.test(x.n); })[0]; if (fc) ix.cmo = fc.i; }
-    DEFS = DEFS.filter(function (d) { return d[0] !== 'cmo' && d[0] !== 'sh' && d[0] !== 'dealer'; }); if (ix.dealer >= 0) DEFS.push(['dealer', 'Dealer', function (r) { return r.dealer; }]); if (ix.sh >= 0) DEFS.push(['sh', 'Showroom (SH)', function (r) { return r.sh; }]); if (ix.cmo >= 0) DEFS.push(['cmo', 'CMO (MKT)', function (r) { return r.cmo; }]);
+    DEFS = DEFS.filter(function (d) { return d[0] !== 'cmo' && d[0] !== 'sh' && d[0] !== 'dealer'; }); if (ix.dealer >= 0) DEFS.push(['dealer', 'Dealer', function (r) { return r.dealer; }]); if (ix.sh >= 0) DEFS.push(['sh', 'MO', function (r) { return r.sh; }]); if (ix.cmo >= 0) DEFS.push(['cmo', 'Surveyor', function (r) { return r.cmo; }]);
     S.osKolom = ix.os >= 0 ? (kolom.filter(function (x) { return x.i === ix.os; })[0] || {}).h : '';
     if (ix.os < 0) {
       var rm = kolom.filter(function (x) { return /^RUMUS/.test(x.n); })[0];
@@ -31615,9 +31626,9 @@ var UCNCR = (function () {
       '<div class="ucr-sec" data-k="grafik">Grafik Analisis</div>' +
       '<div class="ucr-charts">' +
       [['OS per Bulan (bulan ke bulan)', '', 1], ['Total Unit per Bulan', '', 2], ['Pencapaian Unit per Cabang', ' ucr-adm', 3], ['Pencapaian per Wilayah (Unit)', ' ucr-adm', 4], ['Pencapaian per Area (Unit)', ' ucr-adm', 5]].map(function (c) { return '<div class="ucr-card' + c[1] + '"><h3>' + c[0] + '</h3><div class="ucr-cv"><canvas id="' + q('ucrC' + c[2]) + '"></canvas><div class="ucr-ket" id="' + q('ucrK' + c[2]) + '" style="display:none"></div></div>' + (c[2] === 1 ? '<div class="ucr-cap" id="' + q('ucrCap1') + '"></div>' : '') + '</div>'; }).join('') +
-      '<div class="ucr-card"><h3>Pencapaian per Showroom (SH)</h3><div class="ucr-cv ucr-rankbox" id="' + q('ucrT1') + '"></div></div>' +
+      '<div class="ucr-card"><h3>Pencapaian per MO</h3><div class="ucr-cv ucr-rankbox" id="' + q('ucrT1') + '"></div></div>' +
       '<div class="ucr-card"><h3>Pencapaian per Dealer</h3><div class="ucr-cv ucr-rankbox" id="' + q('ucrT3') + '"></div></div>' +
-      '<div class="ucr-card"><h3>Pencapaian per CMO (MKT)</h3><div class="ucr-cv ucr-rankbox" id="' + q('ucrT2') + '"></div></div>' +
+      '<div class="ucr-card"><h3>Pencapaian per Surveyor</h3><div class="ucr-cv ucr-rankbox" id="' + q('ucrT2') + '"></div></div>' +
       '</div>' +
       '<div class="ucr-sec" data-k="detail">Detail Kontrak</div>' +
       '<div class="ucr-card"><div class="ucr-tb"><table><thead id="' + q('ucr-thead') + '"></thead><tbody id="' + q('ucr-tbody') + '"></tbody></table></div><div class="ucr-foot" id="' + q('ucr-foot') + '"></div></div>' +
@@ -31700,9 +31711,16 @@ var UCNCR = (function () {
     var adm = !cabangSaja(), g = {};
     rows.forEach(function (r) { var nm = fn(r), k = (adm ? r.cab + '||' : '') + nm; var o = g[k] || (g[k] = { cab: r.cab, nm: nm, n: 0, os: 0 }); o.n++; o.os += r.os; });
     var list = Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return b.n - a.n || b.os - a.os || a.nm.localeCompare(b.nm); });
-    var maks = list.length ? list[0].n : 1, adaOs = S.ix.os >= 0;
-    box.innerHTML = list.length ? '<table class="ucr-rank"><thead><tr>' + (adm ? '<th>Cabang</th>' : '') + '<th>' + namaKol + '</th><th class="r">Unit</th>' + (adaOs ? '<th class="r">OS</th>' : '') + '</tr></thead><tbody>' +
-      list.map(function (o) { return '<tr>' + (adm ? '<td>' + esc(o.cab) + '</td>' : '') + '<td>' + esc(o.nm) + '</td><td class="r"><span class="ucr-bar"><i style="width:' + Math.max(6, Math.round(o.n / maks * 100)) + '%"></i></span> <b>' + nf(o.n) + '</b></td>' + (adaOs ? '<td class="r">Rp ' + nf(o.os) + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table>' : '<div class="ucr-ket">Belum ada data.</div>';
+    var maksN = 1, maksO = 1, adaOs = S.ix.os >= 0;
+    list.forEach(function (o) { if (o.n > maksN) maksN = o.n; if (o.os > maksO) maksO = o.os; });
+    var wk = '<div class="ucr-leg"><span><i style="background:#2563eb"></i>Unit</span>' + (adaOs ? '<span><i style="background:#16a34a"></i>OS</span>' : '') + '</div>';
+    box.innerHTML = list.length ? wk + '<div class="ucr-hb">' + list.map(function (o) {
+      return '<div class="ucr-hb-row"><div class="ucr-hb-nm" title="' + esc(o.nm) + '">' + esc(o.nm) + (adm ? '<small>' + esc(o.cab) + '</small>' : '') + '</div>' +
+        '<div class="ucr-hb-bars">' +
+        '<div class="ucr-hb-line"><span class="ucr-hb-b"><i style="width:' + Math.max(3, Math.round(o.n / maksN * 100)) + '%;background:#2563eb"></i></span><b>' + nf(o.n) + ' unit</b></div>' +
+        (adaOs ? '<div class="ucr-hb-line"><span class="ucr-hb-b"><i style="width:' + Math.max(3, Math.round(o.os / maksO * 100)) + '%;background:#16a34a"></i></span><b>Rp ' + nf(o.os) + '</b></div>' : '') +
+        '</div></div>';
+    }).join('') + '</div>' : '<div class="ucr-ket">Belum ada data.</div>';
   }
   function grafik(m, rows) {
     if (HIDE[m + ':grafik']) return;
@@ -31749,9 +31767,9 @@ var UCNCR = (function () {
         options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { var o = ar[c.label]; return [' ' + nf(o.n) + ' unit'].concat(S.ix.os >= 0 ? [' OS: Rp ' + nf(o.os)] : []); } } } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } } });
     }
     /* 6-7. Peringkat per showroom (SH) dan per CMO (MKT): unit dan OS */
-    peringkat('ucrT1-' + m, rows, function (r) { return r.sh; }, 'Showroom', S.ix.sh >= 0, 'Kolom showroom (SH) tidak ditemukan di sheet UCNC. ' + hdr);
+    peringkat('ucrT1-' + m, rows, function (r) { return r.sh; }, 'MO', S.ix.sh >= 0, 'Kolom NAMA MO tidak ditemukan di sheet UCNC. ' + hdr);
     peringkat('ucrT3-' + m, rows, function (r) { return r.dealer; }, 'Dealer', S.ix.dealer >= 0, 'Kolom DEALER tidak ditemukan di sheet UCNC. ' + hdr);
-    peringkat('ucrT2-' + m, rows, function (r) { return r.cmo; }, 'CMO', S.ix.cmo >= 0, 'Kolom CMO (MKT) tidak ditemukan di sheet UCNC. ' + hdr);
+    peringkat('ucrT2-' + m, rows, function (r) { return r.cmo; }, 'Surveyor', S.ix.cmo >= 0, 'Kolom NAMA SURVEYOR tidak ditemukan di sheet UCNC. ' + hdr);
   }
   function tabel(m, rows) {
     var kol = S.kolom.map(function (k, i) { return { k: k, i: i }; }).filter(function (x) { return !x.k.sembunyi; }), u = V[m].urut;
